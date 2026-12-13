@@ -8,6 +8,8 @@
   <meta name="theme-color" content="#0a1020">
   <title>FinSim India</title>
   <style>
+    .auth-screen{display:none!important}
+
     :root{color-scheme:dark;--bg:#0b1115;--panel:#121d22;--panel2:#18272d;--line:#293a40;--text:#eaf2f2;--muted:#91a5a8;--purple:#35b7a5;--purple2:#168f82;--green:#45d39a;--red:#ff7885;--shadow:0 18px 55px #0006}
     *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}body{font-size:14px}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--purple);outline-offset:2px}button:disabled{cursor:not-allowed;opacity:.45}
     .hidden{display:none!important}.muted{color:var(--muted)}.eyebrow{text-transform:uppercase;letter-spacing:1.5px;font-size:10px;color:#82d9ce;font-weight:800}.brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:20px;letter-spacing:-.5px}.brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;color:white;font-size:18px;background:linear-gradient(140deg,var(--purple),var(--purple2));box-shadow:0 8px 24px #7067ef44}.brand small{display:block;font-size:9px;letter-spacing:1.7px;color:var(--muted);margin-top:3px;font-weight:750}
@@ -407,7 +409,7 @@
     </div>
   </section>
 
-  <div class="app hidden" id="appShell">
+  <div class="app" id="appShell">
     <aside class="sidebar" id="sidebar">
       <div class="brand"><div class="brand-mark">F</div><div>FinSim India<small>INVESTING WORKSPACE</small></div></div>
       <div class="nav-label">WORKSPACE</div>
@@ -562,7 +564,7 @@
       <section class="page" id="page-settings">
         <div class="page-intro"><div><h2>Account settings</h2><p>Manage your signed-in account and app status.</p></div></div>
         <div class="settings-grid">
-          <div class="panel"><div class="panel-head"><h3>Account</h3><span class="tag">FIREBASE AUTH</span></div><div class="setting-row"><div><strong>Signed-in email</strong><small id="settingsEmail">—</small></div></div><div class="setting-row"><div><strong>Account ID</strong><small id="settingsUid">—</small></div></div><div class="setting-row"><div><strong>Authentication</strong><small id="settingsProvider">—</small></div></div><div class="setting-row"><div><strong>Sign out</strong><small>End your current session on this browser.</small></div><button class="btn btn-danger" id="settingsSignOut" type="button">Sign out</button></div></div>
+          <div class="panel"><div class="panel-head"><h3>Workspace</h3><span class="tag">LOCAL OR FIREBASE</span></div><div class="setting-row"><div><strong>Signed-in email</strong><small id="settingsEmail">—</small></div></div><div class="setting-row"><div><strong>Account ID</strong><small id="settingsUid">—</small></div></div><div class="setting-row"><div><strong>Authentication</strong><small id="settingsProvider">—</small></div></div><div class="setting-row"><div><strong>Sign out</strong><small>End your current session on this browser.</small></div><button class="btn btn-danger" id="settingsSignOut" type="button">Sign out</button></div></div>
           <div class="panel"><div class="panel-head"><h3>Market data status</h3><span class="tag">DATA POLICY</span></div><div class="setting-row"><div><strong>Public historical quote feed</strong><small id="settingsFeedStatus">Checking the repository snapshot status…</small></div><span class="tag">30+ DAY HISTORICAL</span></div><div class="setting-row"><div><strong>Exchange coverage</strong><small>NSE and BSE cash equities included only when present in the validated snapshot. Derivatives, bonds and ETFs are not assumed to be included.</small></div><span class="tag">CASH EQUITY</span></div><div class="setting-row"><div><strong>Real-time streaming</strong><small id="settingsLiveStatus">Not connected. This GitHub Pages build has no licensed live-data provider or secure streaming backend configured.</small></div><span class="tag">NOT LIVE</span></div><div class="setting-row"><div><strong>Check historical snapshot</strong><small>Fetch the latest eligible 30+ day delayed snapshot published in the repository.</small></div><button class="btn" id="settingsRefreshSnapshot" type="button">Check now</button></div><div class="setting-row"><div><strong>Data storage</strong><small>Watchlist, portfolio records and preferences are stored locally in this browser; cloud sync is not configured.</small></div><span class="tag">LOCAL</span></div></div>
           <div class="panel"><div class="panel-head"><h3>Dashboard preferences</h3><span class="tag">SAVED ON THIS DEVICE</span></div>
             <div class="setting-row"><div><strong>Default exchange</strong><small>Exchange selected when opening Markets.</small></div><select class="select preference-control" id="prefExchange"><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div>
@@ -775,17 +777,28 @@
       try { accountData.marketQuotes = Object.fromEntries(quoteCache.entries()); localStorage.setItem(`finsim_india_account_${currentUser.uid}`, JSON.stringify({watchlist:accountData.watchlist,realTransactions:accountData.transactions,realPrices:accountData.prices,marketQuotes:accountData.marketQuotes,marketDataMeta:accountData.marketDataMeta})); }
       catch (_) { showToast('Browser storage is unavailable.'); }
     }
+    function getGuestUser() {
+      let uid = '';
+      try { uid = localStorage.getItem('finsim_india_guest_uid') || ''; } catch (_) {}
+      if (!uid) {
+        uid = 'guest_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+        try { localStorage.setItem('finsim_india_guest_uid', uid); } catch (_) {}
+      }
+      return {uid, isGuest:true, displayName:'Guest workspace', email:null, providerData:[]};
+    }
     function showApp(user) {
       currentUser = user;
       loadUserData(user);
       $('authScreen').classList.add('hidden');
       $('appShell').classList.remove('hidden');
-      const email = user.email || user.displayName || 'FinSim India user';
+      const email = user.isGuest ? 'Guest workspace · saved on this device' : (user.email || user.displayName || 'FinSim India user');
       $('userEmail').textContent = email;
       $('userAvatar').textContent = (email[0] || 'F').toUpperCase();
-      $('settingsEmail').textContent = user.email || 'Not provided by provider';
-      $('settingsUid').textContent = user.uid;
-      $('settingsProvider').textContent = (user.providerData || []).map(p => p.providerId).join(', ') || 'Firebase';
+      $('settingsEmail').textContent = user.isGuest ? 'Not signed in — saved only in this browser' : (user.email || 'Not provided by provider');
+      $('settingsUid').textContent = user.isGuest ? 'Local browser workspace' : user.uid;
+      $('settingsProvider').textContent = user.isGuest ? 'Local storage (no account sync)' : ((user.providerData || []).map(p => p.providerId).join(', ') || 'Firebase');
+      $('signOutBtn').classList.toggle('hidden', !!user.isGuest);
+      $('settingsSignOut').classList.toggle('hidden', !!user.isGuest);
       navigate('home');
       renderCompanies();
       renderWatchlist();
@@ -797,9 +810,10 @@
       loadPortfolioPerformance({silent:true});
     }
     function showAuth() {
-      currentUser = null;
-      $('appShell').classList.add('hidden');
-      $('authScreen').classList.remove('hidden');
+      // Login screen removed: visitors enter a private, browser-local workspace.
+      $('authScreen').classList.add('hidden');
+      $('appShell').classList.remove('hidden');
+      showApp(getGuestUser());
     }
     function showToast(message) {
       const t = $('toast'); t.textContent = message; t.classList.add('show');
@@ -1677,7 +1691,7 @@
         if(feedback){feedback.textContent=message;feedback.className='form-feedback'+(success?' success':'');}
         showToast(message);
       };
-      if(!currentUser) return report('Please sign in before saving a transaction.');
+      if(!currentUser) return report('Your local workspace is still loading. Please try again.');
       const type=$('txType').value, exchange=$('txExchange').value, symbol=$('txSymbol').value.trim().toUpperCase();
       const date=$('txDate').value, quantity=type==='DIVIDEND'?0:Number($('txQuantity').value), price=Number($('txPrice').value), charges=Number($('txCharges').value||0);
       if(!symbol){$('txSymbol').focus();return report('Enter the company symbol, for example RELIANCE.');}
@@ -1980,15 +1994,10 @@
       if (!authScreen || !appShell) return;
       const bothHidden = authScreen.classList.contains('hidden') && appShell.classList.contains('hidden');
       if (!bothHidden) return;
-      authScreen.classList.remove('hidden');
-      appShell.classList.add('hidden');
-      const messageBox = $('authMessage');
-      if (messageBox) {
-        messageBox.textContent = 'FinSim recovered from a page error. Reload the page and try again.' +
-          (message ? ' Details: ' + String(message).slice(0,180) : '');
-        messageBox.classList.add('error');
-      }
-      console.error('FinSim mobile screen recovery:', message || 'Both app screens were hidden.');
+      authScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+      if (!currentUser) showApp(getGuestUser());
+      console.error('FinSim mobile screen recovery:', message || 'Recovered to the local workspace.');
     }
     window.addEventListener('error', event => recoverMobileBlankScreen(event.message || 'A page script failed.'));
     window.addEventListener('unhandledrejection', event => {
