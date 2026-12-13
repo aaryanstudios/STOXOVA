@@ -1254,7 +1254,8 @@
       loadQuoteDetailHistory();
     }
     function openCompanyQuote(symbol,exchange=selectedMarketExchange,context=null){
-      const company=companies.find(c=>c.symbol===symbol);if(!company)return;
+      const company=companies.find(c=>c.symbol===symbol)||{name:symbol,sector:'Custom symbol'};
+      if(!symbol)return;
       const useExchange=exchange==='BSE'?'BSE':'NSE';
       const quote=getDisplayQuote(useExchange,symbol);
       showQuoteDetail({title:company.name,subtitle:useExchange+' · '+company.symbol+' · '+company.sector,mark:company.symbol.slice(0,2),quote,historyKey:marketQuoteKey(useExchange,symbol),isIndex:false,symbol:company.symbol,exchange:useExchange,context});
@@ -1303,6 +1304,14 @@
     $('watchlistList').addEventListener('click',event=>{
       if(event.target.closest('[data-watch]'))return;
       const card=event.target.closest('.company-card');if(!card)return;
+      const symbol=card.querySelector('[data-market-symbol]')?.dataset.marketSymbol;
+      if(symbol)openCompanyQuote(symbol,selectedMarketExchange,{source:'watchlist'});
+    });
+    $('watchlistList').addEventListener('keydown',event=>{
+      if(event.target.closest('[data-watch]'))return;
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      const card=event.target.closest('.company-card');if(!card)return;
+      event.preventDefault();
       const symbol=card.querySelector('[data-market-symbol]')?.dataset.marketSymbol;
       if(symbol)openCompanyQuote(symbol,selectedMarketExchange,{source:'watchlist'});
     });
