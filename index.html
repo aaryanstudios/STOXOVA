@@ -717,27 +717,36 @@
         <button class="btn btn-primary" type="button" data-quote-action="record">Record transaction</button>
       </div>
       <div class="quote-detail-context hidden" id="quoteDetailContext"></div>
+      <div class="quote-detail-price"><strong id="quoteDetailPrice">—</strong><span id="quoteDetailMove" class="muted">No quote available</span></div>
+      <div class="quote-detail-sub" id="quoteDetailDate">Waiting for verified market data</div>
       <div class="quote-detail-tabs hidden" id="quoteDetailTabs" role="tablist" aria-label="Company details">
         <button type="button" class="active" data-quote-tab="overview" role="tab" aria-selected="true">Overview</button>
+        <button type="button" data-quote-tab="history" role="tab" aria-selected="false">History</button>
         <button type="button" data-quote-tab="depth" role="tab" aria-selected="false">Market depth</button>
         <button type="button" data-quote-tab="info" role="tab" aria-selected="false">Company info</button>
         <button type="button" data-quote-tab="holding" role="tab" aria-selected="false">Your holding</button>
       </div>
-      <div class="quote-tab-panel active" id="quoteTabOverview">
-      <div class="quote-detail-price"><strong id="quoteDetailPrice">—</strong><span id="quoteDetailMove" class="muted">No quote available</span></div>
-      <div class="quote-detail-sub" id="quoteDetailDate">Waiting for verified market data</div>
-      <div class="quote-detail-range" id="quoteDetailRanges" aria-label="Daily history range"><button type="button" class="active" data-quote-range="1d">1D</button><button type="button" data-quote-range="1w">1W</button><button type="button" data-quote-range="1m">1M</button><button type="button" data-quote-range="3m">3M</button><button type="button" data-quote-range="1y">1Y</button><button type="button" data-quote-range="5y">5Y</button></div>
-      <div class="quote-detail-chart" id="quoteDetailChart"><div class="quote-detail-empty">Daily chart appears when authorised historical records are available.</div></div>
-      <div class="quote-history-table-head"><strong>Daily price history</strong><span id="quoteDetailRowsCount">No daily records loaded</span></div>
-      <div class="quote-history-table-wrap"><table class="quote-history-table"><thead><tr><th>Date</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Change</th><th>Volume</th></tr></thead><tbody id="quoteDetailRows"><tr><td colspan="7" class="quote-detail-empty">Daily records will appear here.</td></tr></tbody></table></div>
-      <div class="quote-detail-stats">
-        <div class="quote-detail-stat"><small>Open</small><strong id="quoteDetailOpen">—</strong></div>
-        <div class="quote-detail-stat"><small>High</small><strong id="quoteDetailHigh">—</strong></div>
-        <div class="quote-detail-stat"><small>Low</small><strong id="quoteDetailLow">—</strong></div>
-        <div class="quote-detail-stat"><small>Previous close</small><strong id="quoteDetailPrev">—</strong></div>
-      </div>
-      <p class="muted" id="quoteDetailHistoryNote" style="font-size:11px;line-height:1.6;margin:16px 0 0">Daily history is shown only when present in verified exchange snapshots. Public data is delayed by at least 31 days; no missing dates or prices are invented.</p>
-      </div>
+      <section class="quote-tab-panel active" id="quoteTabOverview">
+        <div class="quote-detail-extra-head"><h3>Company overview</h3><span class="tag">MARKET SNAPSHOT</span></div>
+        <div class="quote-detail-stats">
+          <div class="quote-detail-stat"><small>Open</small><strong id="quoteDetailOpen">—</strong></div>
+          <div class="quote-detail-stat"><small>High</small><strong id="quoteDetailHigh">—</strong></div>
+          <div class="quote-detail-stat"><small>Low</small><strong id="quoteDetailLow">—</strong></div>
+          <div class="quote-detail-stat"><small>Previous close</small><strong id="quoteDetailPrev">—</strong></div>
+        </div>
+        <div class="quote-detail-empty-panel" style="margin-top:16px">
+          <strong>Company details</strong>
+          <p>Use the tabs above to explore historical prices, company information, your saved holding and market-depth availability. FinSim records completed transactions; it does not place broker orders.</p>
+        </div>
+      </section>
+      <section class="quote-tab-panel" id="quoteTabHistory" hidden>
+        <div class="quote-detail-extra-head"><h3>Price history</h3><span class="tag">DAILY RECORDS</span></div>
+        <div class="quote-detail-range" id="quoteDetailRanges" aria-label="Daily history range"><button type="button" class="active" data-quote-range="1d">1D</button><button type="button" data-quote-range="1w">1W</button><button type="button" data-quote-range="1m">1M</button><button type="button" data-quote-range="3m">3M</button><button type="button" data-quote-range="1y">1Y</button><button type="button" data-quote-range="5y">5Y</button></div>
+        <div class="quote-detail-chart" id="quoteDetailChart"><div class="quote-detail-empty">Daily chart appears when authorised historical records are available.</div></div>
+        <div class="quote-history-table-head"><strong>Daily price history</strong><span id="quoteDetailRowsCount">No daily records loaded</span></div>
+        <div class="quote-history-table-wrap"><table class="quote-history-table"><thead><tr><th>Date</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Change</th><th>Volume</th></tr></thead><tbody id="quoteDetailRows"><tr><td colspan="7" class="quote-detail-empty">Daily records will appear here.</td></tr></tbody></table></div>
+        <p class="muted" id="quoteDetailHistoryNote" style="font-size:11px;line-height:1.6;margin:16px 0 0">Daily history is shown only when present in verified exchange snapshots. Public data is delayed by at least 31 days; no missing dates or prices are invented.</p>
+      </section>
       <section class="quote-tab-panel" id="quoteTabDepth" hidden>
         <div class="quote-detail-extra-head"><h3>Market depth</h3><span class="tag">NOT CONNECTED</span></div>
         <div class="quote-detail-empty-panel"><strong>Live market depth is unavailable</strong><p>FinSim does not have a licensed live exchange order-book feed connected. Bid and ask quantities are not displayed or fabricated.</p></div>
@@ -1201,7 +1210,7 @@
       }
     }
     function setQuoteDetailTab(tab){
-      const allowed=['overview','depth','info','holding'];if(!allowed.includes(tab))return;
+      const allowed=['overview','history','depth','info','holding'];if(!allowed.includes(tab))return;
       document.querySelectorAll('[data-quote-tab]').forEach(button=>{const active=button.dataset.quoteTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
       document.querySelectorAll('.quote-tab-panel').forEach(panel=>{panel.hidden=panel.id!=='quoteTab'+tab.charAt(0).toUpperCase()+tab.slice(1);panel.classList.toggle('active',!panel.hidden);});
     }
