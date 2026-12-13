@@ -239,6 +239,26 @@
     .company-card .watch-btn{position:relative;z-index:2}
     @media(max-width:620px){.quote-detail{padding:17px;border-radius:17px}.quote-detail-chart{height:190px}.quote-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+    .portfolio-performance-panel{min-width:0}
+    .portfolio-performance-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+    .portfolio-performance-stats>div{padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:rgba(80,130,130,.06);min-width:0}
+    .portfolio-performance-stats span{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.7px}
+    .portfolio-performance-stats strong{display:block;margin-top:6px;font-size:clamp(12px,1.7vw,17px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .portfolio-performance-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+    .portfolio-performance-ranges{display:flex;gap:5px;flex-wrap:wrap}
+    .performance-range{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:7px 11px;font-size:10px;font-weight:800}
+    .performance-range.active{background:rgba(53,183,165,.14);border-color:var(--purple);color:var(--text)}
+    .portfolio-performance-chart{height:245px;min-height:210px;border:1px solid var(--line);border-radius:12px;background:rgba(5,15,20,.28);overflow:hidden}
+    #portfolioPerformanceCanvas{display:block;width:100%;height:100%}
+    .portfolio-performance-legend{display:flex;gap:16px;flex-wrap:wrap;margin:10px 2px 0;color:var(--muted);font-size:10px}
+    .portfolio-performance-legend span{display:flex;align-items:center;gap:6px}
+    .performance-dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+    .performance-dot.value{background:#35b7a5}.performance-dot.invested{background:#e6ad61}
+    .portfolio-performance-status{min-height:18px;margin:9px 2px 0;color:var(--muted);font-size:10px;line-height:1.55}
+    .portfolio-performance-status.error{color:#ff9aa8}
+    .portfolio-performance-status.good{color:#62d9b1}
+    @media(max-width:520px){.portfolio-performance-stats{grid-template-columns:1fr 1fr}.portfolio-performance-chart{height:220px}}
   </style>
 </head>
 <body>
@@ -295,7 +315,27 @@
           <div class="stat"><div class="stat-label">Realized P/L <span class="stat-icon">✓</span></div><div class="stat-value" id="realizedHomeValue">₹0</div><div class="stat-help">Sales plus dividends, less charges</div></div>
         </div>
         <div class="grid-two">
-          <div class="panel"><div class="panel-head"><h3>Portfolio performance</h3><small>No history yet</small></div><div class="empty-state"><div><div class="empty-icon">⌁</div><strong>Performance will appear here</strong><p>Market quotes and company watchlists help you follow the market. Trading is not available in this version.</p></div></div></div>
+          <div class="panel portfolio-performance-panel">
+            <div class="panel-head"><h3>Portfolio performance</h3><small id="portfolioPerformanceMeta">Daily history · your recorded transactions</small></div>
+            <div class="portfolio-performance-stats">
+              <div><span>Portfolio value</span><strong id="portfolioPerformanceValue">—</strong></div>
+              <div><span>Total P/L</span><strong id="portfolioPerformancePnl">—</strong></div>
+              <div><span>Data date</span><strong id="portfolioPerformanceDate">—</strong></div>
+            </div>
+            <div class="portfolio-performance-toolbar">
+              <div class="portfolio-performance-ranges" role="group" aria-label="Portfolio performance period">
+                <button class="performance-range active" type="button" data-performance-range="1w">1W</button>
+                <button class="performance-range" type="button" data-performance-range="1m">1M</button>
+                <button class="performance-range" type="button" data-performance-range="3m">3M</button>
+                <button class="performance-range" type="button" data-performance-range="1y">1Y</button>
+                <button class="performance-range" type="button" data-performance-range="5y">5Y</button>
+              </div>
+              <button class="btn" id="refreshPortfolioPerformance" type="button">↻ Refresh chart</button>
+            </div>
+            <div class="portfolio-performance-chart"><canvas id="portfolioPerformanceCanvas" role="img" aria-label="Portfolio market value compared with net invested amount by trading day"></canvas></div>
+            <div class="portfolio-performance-legend"><span><i class="performance-dot value"></i> Portfolio value</span><span><i class="performance-dot invested"></i> Net invested</span></div>
+            <p class="portfolio-performance-status" id="portfolioPerformanceStatus" role="status" aria-live="polite">Record completed purchases and sales to see your history.</p>
+          </div>
           <div class="panel"><div class="panel-head"><h3>Market overview</h3><small>NSE + BSE</small></div><div class="home-index-grid"><div class="home-index-item" data-index-symbol="^NSEI" role="button" tabindex="0" aria-label="Open NIFTY 50 daily history"><div class="muted" style="font-size:10px;font-weight:800">NIFTY 50 · NSE</div><strong id="homeNiftyValue">—</strong><div id="homeNiftyMove" class="index-move muted">Waiting for quote…</div><div id="homeNiftyTime" class="index-time">No index CSV imported</div></div><div class="home-index-item" data-index-symbol="^BSESN" role="button" tabindex="0" aria-label="Open SENSEX daily history"><div class="muted" style="font-size:10px;font-weight:800">SENSEX · BSE</div><strong id="homeSensexValue">—</strong><div id="homeSensexMove" class="index-move muted">Waiting for quote…</div><div id="homeSensexTime" class="index-time">No index CSV imported</div></div></div><button class="btn" type="button" data-goto="markets">View Indian markets →</button></div>
         </div>
         <div class="panel"><div class="panel-head"><h3>Getting started</h3><small>YOUR NEXT STEPS</small></div><div class="setting-row"><div><strong>Explore listed companies</strong><small>Browse NSE and BSE share prices with official historical closing values and daily movements.</small></div><button class="btn btn-primary" data-goto="markets" type="button">Open markets</button></div><div class="setting-row"><div><strong>Load official exchange prices</strong><small>Import official historical exchange CSV data (minimum 30-day lag for public investor-education use).</small></div></div></div>
@@ -608,6 +648,7 @@
       refreshQuotes({silent:true});
       loadDelayedMarketQuotes({silent:true});
       loadLegacyYahooQuotes({silent:true});
+      loadPortfolioPerformance({silent:true});
     }
     function showAuth() {
       currentUser = null;
@@ -626,7 +667,7 @@
       if (page === 'markets') { $('marketDataExchange').value=selectedMarketExchange; renderCompanies(); }
       if (page === 'movers') renderTopMovers();
       if (page === 'watchlist') renderWatchlist();
-      if (page === 'portfolio') renderPortfolio();
+      if (page === 'portfolio') { renderPortfolio(); loadPortfolioPerformance({silent:true}); }
     }
     function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function formatINR(value) {
@@ -1207,6 +1248,176 @@
       }catch(error){status.textContent=error.message||'Could not import this CSV file.';status.style.color='#ff9aa8';showToast(status.textContent);}
       finally{$('marketCsvFile').value='';}
     }
+
+    // Portfolio history combines recorded cash flows with actual daily closing-price series.
+    // Yahoo Finance via the earlier public CORS relay is unofficial and may be delayed.
+    const portfolioPerformanceRanges={'1w':'5d','1m':'1mo','3m':'3mo','1y':'1y','5y':'5y'};
+    let portfolioPerformanceRange='1w';
+    let portfolioPerformanceRequest=0;
+    let portfolioPerformanceCacheKey='';
+    let portfolioPerformanceSeries=[];
+    let portfolioPerformanceLoading=false;
+    function portfolioHistoryDate(timestamp){
+      return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(timestamp*1000));
+    }
+    function portfolioHistorySymbol(exchange,symbol){
+      return String(symbol).toUpperCase()+(exchange==='BSE'?'.BO':'.NS');
+    }
+    function portfolioPerformanceSignature(){
+      return accountData.transactions.map(tx=>[tx.id,tx.type,tx.exchange,tx.symbol,tx.date,tx.quantity,tx.price,tx.amount,tx.charges].join(':')).join('|');
+    }
+    function setPortfolioPerformanceStatus(message,kind=''){
+      const el=$('portfolioPerformanceStatus');if(!el)return;
+      el.textContent=message;el.className='portfolio-performance-status'+(kind?' '+kind:'');
+    }
+    function drawPortfolioPerformance(){
+      const canvas=$('portfolioPerformanceCanvas');if(!canvas)return;
+      const rect=canvas.getBoundingClientRect(),w=Math.max(320,rect.width||700),h=Math.max(210,rect.height||245),dpr=Math.min(window.devicePixelRatio||1,2);
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+      const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      const points=portfolioPerformanceSeries;
+      if(!points.length){
+        ctx.fillStyle='#91a5a8';ctx.font='12px system-ui';ctx.textAlign='center';
+        ctx.fillText('Portfolio history will appear here when daily prices are available.',w/2,h/2);return;
+      }
+      const pad={left:74,right:16,top:18,bottom:34},plotW=Math.max(20,w-pad.left-pad.right),plotH=Math.max(20,h-pad.top-pad.bottom);
+      const values=points.flatMap(p=>[p.marketValue,p.netInvested]).filter(Number.isFinite);
+      let min=Math.min(0,...values),max=Math.max(0,...values);
+      if(max===min){max+=1;min-=1;}
+      const span=max-min;
+      const x=i=>pad.left+(points.length===1?plotW/2:i*plotW/(points.length-1));
+      const y=v=>pad.top+(max-v)/span*plotH;
+      ctx.strokeStyle='#293a40';ctx.lineWidth=1;ctx.font='9px system-ui';ctx.fillStyle='#91a5a8';ctx.textAlign='right';
+      for(let i=0;i<=4;i++){
+        const value=max-span*i/4,yy=pad.top+plotH*i/4;
+        ctx.beginPath();ctx.moveTo(pad.left,yy);ctx.lineTo(w-pad.right,yy);ctx.stroke();
+        const label=Math.abs(value)>=1000000?'₹'+(value/1000000).toFixed(1)+'M':Math.abs(value)>=1000?'₹'+(value/1000).toFixed(1)+'k':'₹'+value.toFixed(0);
+        ctx.fillText(label,pad.left-8,yy+3);
+      }
+      ctx.textAlign='center';
+      const labelCount=Math.min(5,points.length);
+      for(let i=0;i<labelCount;i++){
+        const idx=Math.round(i*(points.length-1)/Math.max(1,labelCount-1));
+        ctx.fillText(new Date(points[idx].date+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short'}),x(idx),h-10);
+      }
+      const drawLine=(key,color)=>{
+        ctx.beginPath();points.forEach((p,i)=>{if(i===0)ctx.moveTo(x(i),y(p[key]));else ctx.lineTo(x(i),y(p[key]));});
+        ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+        points.forEach((p,i)=>{ctx.beginPath();ctx.arc(x(i),y(p[key]),points.length>250?1.2:2.1,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();});
+      };
+      drawLine('netInvested','#e6ad61');
+      drawLine('marketValue','#35b7a5');
+    }
+    function clearPortfolioPerformanceStats(){
+      ['portfolioPerformanceValue','portfolioPerformancePnl','portfolioPerformanceDate'].forEach(id=>{if($(id))$(id).textContent='—';});
+    }
+    function buildPortfolioPerformancePoints(priceSeries,transactions){
+      const allDates=[...new Set([...priceSeries.values()].flatMap(series=>series.map(p=>p.date)))].sort();
+      if(!allDates.length)return [];
+      const byKey=new Map();
+      for(const [key,series] of priceSeries)byKey.set(key,new Map(series.map(point=>[point.date,point.price])));
+      const latestPrices=new Map(),quantities=new Map();
+      const ordered=[...transactions].sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
+      let txIndex=0,cashFlow=0;
+      const output=[];
+      for(const date of allDates){
+        for(const [key,prices] of byKey){if(prices.has(date))latestPrices.set(key,prices.get(date));}
+        while(txIndex<ordered.length&&String(ordered[txIndex].date)<=date){
+          const tx=ordered[txIndex++],key=portfolioKey(tx.exchange,tx.symbol);
+          const qty=Number(tx.quantity||0),price=Number(tx.price||0),charges=Number(tx.charges||0);
+          if(tx.type==='BUY'){quantities.set(key,(quantities.get(key)||0)+qty);cashFlow-=qty*price+charges;}
+          else if(tx.type==='SELL'){quantities.set(key,(quantities.get(key)||0)-qty);cashFlow+=qty*price-charges;}
+          else if(tx.type==='DIVIDEND')cashFlow+=Number(tx.amount||tx.price||0)-charges;
+        }
+        let marketValue=0,complete=true,activeCount=0;
+        for(const [key,qty] of quantities){
+          if(qty<=0.0000001)continue;
+          activeCount++;
+          if(!latestPrices.has(key)){complete=false;break;}
+          marketValue+=qty*latestPrices.get(key);
+        }
+        if(!complete)continue;
+        const netInvested=-cashFlow;
+        output.push({date,marketValue,netInvested,totalPnl:marketValue-netInvested,activeCount});
+      }
+      return output;
+    }
+    async function loadPortfolioPerformance({force=false,silent=true}={}){
+      const status=$('portfolioPerformanceStatus');if(!status)return;
+      const transactions=accountData.transactions.filter(tx=>tx&&['BUY','SELL','DIVIDEND'].includes(tx.type)&&tx.date);
+      const tradeTransactions=transactions.filter(tx=>tx.type==='BUY'||tx.type==='SELL');
+      const keys=[...new Set(tradeTransactions.map(tx=>portfolioKey(tx.exchange,tx.symbol)))];
+      if(!keys.length){
+        portfolioPerformanceSeries=[];portfolioPerformanceCacheKey='';clearPortfolioPerformanceStats();drawPortfolioPerformance();
+        setPortfolioPerformanceStatus('Add at least one completed purchase to build a portfolio performance chart. Dividends alone do not create a holdings-value line.');
+        const meta=$('portfolioPerformanceMeta');if(meta)meta.textContent='Waiting for recorded holdings';
+        return;
+      }
+      const signature=portfolioPerformanceRange+'|'+portfolioPerformanceSignature();
+      if(!force&&signature===portfolioPerformanceCacheKey&&portfolioPerformanceSeries.length)return;
+      if(portfolioPerformanceLoading)return;
+      const token=++portfolioPerformanceRequest;portfolioPerformanceLoading=true;
+      setPortfolioPerformanceStatus('Loading daily prices for '+keys.length+' portfolio instrument(s)…');
+      const range=portfolioPerformanceRanges[portfolioPerformanceRange]||'5d';
+      const priceSeries=new Map(),failed=[];
+      try{
+        for(let start=0;start<keys.length;start+=4){
+          const batch=keys.slice(start,start+4);
+          await Promise.all(batch.map(async key=>{
+            const parts=key.split(':'),exchange=parts[0],symbol=parts.slice(1).join(':');
+            const yahoo=portfolioHistorySymbol(exchange,symbol);
+            const endpoint='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(yahoo)+'?range='+range+'&interval=1d&events=history';
+            try{
+              const response=await fetch('https://proxy.cors.dev/'+endpoint,{credentials:'omit',cache:'no-store'});
+              const body=await response.json().catch(()=>null);
+              if(!response.ok){const detail=response.headers.get('X-Cors-Error')||body?.chart?.error?.description||response.status;throw new Error(String(detail));}
+              const result=body?.chart?.result?.[0];
+              if(!result)throw new Error(body?.chart?.error?.description||'No daily prices');
+              if(result.meta?.currency&&result.meta.currency!=='INR')throw new Error('Unexpected currency '+result.meta.currency);
+              const timestamps=result.timestamp||[],closes=result.indicators?.quote?.[0]?.close||[];
+              const series=timestamps.map((time,i)=>({date:portfolioHistoryDate(time),price:closes[i]==null?NaN:Number(closes[i])}))
+                .filter(point=>Number.isFinite(point.price)&&point.price>0).sort((a,b)=>a.date.localeCompare(b.date));
+              if(!series.length)throw new Error('No daily closing prices');
+              priceSeries.set(key,series);
+            }catch(error){failed.push(symbol+' ('+exchange+')');}
+          }));
+        }
+        if(token!==portfolioPerformanceRequest)return;
+        if(!priceSeries.size)throw new Error('The history provider returned no daily prices for your holdings.');
+        const points=buildPortfolioPerformancePoints(priceSeries,transactions);
+        if(!points.length)throw new Error('No dates have complete price coverage for the holdings and transactions in this period.');
+        portfolioPerformanceSeries=points;
+        portfolioPerformanceCacheKey=signature;
+        drawPortfolioPerformance();
+        const last=points[points.length-1],first=points[0];
+        const pnl=last.totalPnl;
+        $('portfolioPerformanceValue').textContent=formatINR(last.marketValue);
+        $('portfolioPerformancePnl').textContent=(pnl>0?'+':'')+formatINR(pnl);
+        $('portfolioPerformancePnl').className=pnl>=0?'pnl-positive':'pnl-negative';
+        $('portfolioPerformanceDate').textContent=new Date(last.date+'T00:00:00').toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+        const meta=$('portfolioPerformanceMeta');if(meta)meta.textContent=points.length+' daily points · '+portfolioPerformanceRange.toUpperCase();
+        let message='Portfolio value is compared with net invested capital. Total P/L = portfolio value − net invested capital (buys, sales and dividends included).';
+        if(failed.length)message+=' No quote history for '+failed.join(', ')+'. Dates without all required prices are omitted.';
+        message+=' Data from Yahoo Finance via an unofficial relay; values may be delayed.';
+        setPortfolioPerformanceStatus(message,failed.length?'':'good');
+        if(!silent)showToast('Portfolio performance chart updated.');
+      }catch(error){
+        if(token!==portfolioPerformanceRequest)return;
+        portfolioPerformanceSeries=[];portfolioPerformanceCacheKey='';clearPortfolioPerformanceStats();drawPortfolioPerformance();
+        setPortfolioPerformanceStatus(error.message||'Portfolio history is not available right now.','error');
+      }finally{if(token===portfolioPerformanceRequest)portfolioPerformanceLoading=false;}
+    }
+    document.querySelectorAll('[data-performance-range]').forEach(button=>button.addEventListener('click',()=>{
+      portfolioPerformanceRange=button.dataset.performanceRange;
+      document.querySelectorAll('[data-performance-range]').forEach(item=>item.classList.toggle('active',item===button));
+      loadPortfolioPerformance({force:true,silent:true});
+    }));
+    $('refreshPortfolioPerformance').addEventListener('click',()=>loadPortfolioPerformance({force:true,silent:false}));
+    if(window.ResizeObserver){
+      const portfolioChartObserver=new ResizeObserver(()=>drawPortfolioPerformance());
+      portfolioChartObserver.observe($('portfolioPerformanceCanvas'));
+    }else window.addEventListener('resize',drawPortfolioPerformance);
+
     function portfolioKey(exchange,symbol) { return exchange + ':' + symbol.toUpperCase(); }
     function calculatePortfolio() {
       const ordered = [...accountData.transactions].sort((a,b) => String(a.date).localeCompare(String(b.date)) || Number(a.createdAt||0)-Number(b.createdAt||0));
@@ -1309,6 +1520,7 @@
       $('txQuantity').required=true;
       $('txFormHint').textContent='Enter the completed purchase as shown in your broker contract note. Exchange is required.';
       renderPortfolio();
+      loadPortfolioPerformance({force:true,silent:true});
       report('Transaction saved to your portfolio.',true);
     }
     $('portfolioTransactionForm').addEventListener('submit',addPortfolioTransaction);
@@ -1329,7 +1541,7 @@
       const button=event.target.closest('[data-delete-tx]'); if(!button)return;
       if(!confirm('Delete this portfolio record? Your profit calculations will be recalculated.'))return;
       accountData.transactions=accountData.transactions.filter(tx=>tx.id!==button.dataset.deleteTx);
-      saveUserData(); renderPortfolio(); showToast('Portfolio record deleted.');
+      saveUserData(); renderPortfolio(); loadPortfolioPerformance({force:true,silent:true}); showToast('Portfolio record deleted.');
     });
 
     function renderWatchlist() {
