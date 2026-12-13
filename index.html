@@ -1355,7 +1355,6 @@
       }
       const signature=portfolioPerformanceRange+'|'+portfolioPerformanceSignature();
       if(!force&&signature===portfolioPerformanceCacheKey&&portfolioPerformanceSeries.length)return;
-      if(portfolioPerformanceLoading)return;
       const token=++portfolioPerformanceRequest;portfolioPerformanceLoading=true;
       setPortfolioPerformanceStatus('Loading daily prices for '+keys.length+' portfolio instrument(s)…');
       const range=portfolioPerformanceRanges[portfolioPerformanceRange]||'5d';
