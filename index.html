@@ -792,7 +792,7 @@
         }
         // The older archive retained only a short one-week window. Use Yahoo daily
         // history whenever the official archive is missing or too short for the range.
-        const minimumUseful={'1w':3,'1m':10,'3m':30,'1y':100,'5y':500}[quoteDetailRange]||2;
+        const minimumUseful={'1w':3,'1m':15,'3m':45,'1y':180,'5y':800}[quoteDetailRange]||2;
         if(points.length<minimumUseful)throw new Error('Archive is not yet complete for the selected range.');
         if(token!==quoteDetailLoadToken)return;
         drawQuoteDetailChart(points,isIndex);renderQuoteDetailRows(points,isIndex);
