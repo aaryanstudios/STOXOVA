@@ -444,21 +444,19 @@
       <div class="auth-card">
         <div class="eyebrow" style="margin-bottom:10px">WELCOME TO FINSIM INDIA</div>
         <h2 id="authTitle">Sign in or continue as guest</h2>
-        <p class="auth-lead" id="authLead">Sign in with Google or GitHub, or continue as a guest. Guest data is saved only in this browser.</p>
+        <p class="auth-lead" id="authLead">Enter your email and password to sign in and open your dashboard. You can also create an account or continue as a guest.</p>
         <div class="email-auth">
           <label class="auth-field-label" for="emailAuthInput">Email address</label>
           <input class="auth-field" id="emailAuthInput" type="email" autocomplete="email" placeholder="you@example.com" required>
           <label class="auth-field-label" for="passwordAuthInput">Password</label>
           <input class="auth-field" id="passwordAuthInput" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required>
           <div class="email-auth-actions">
-            <button class="btn btn-primary" id="emailSignInBtn" type="button">Sign in with email</button>
+            <button class="btn btn-primary" id="emailSignInBtn" type="button">Sign in &amp; Open Dashboard</button>
             <button class="btn" id="emailCreateBtn" type="button">Create account</button>
           </div>
           <button class="text-btn" id="emailResetBtn" type="button">Forgot password?</button>
         </div>
-        <div class="auth-divider">OR CONTINUE WITH</div>
-        <button class="social-btn" type="button" id="googleBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" transform="translate(3 4) scale(.88)"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.43 38.06 46.98 31.88 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.2a24 24 0 0 0 0 21.58l7.98-6.2z" transform="translate(2 1) scale(.92)"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 43.62 14.62 48 24 48z" transform="translate(3 0) scale(.88)"/></svg>Continue with Google</button>
-        <button class="social-btn" type="button" id="githubBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.04c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 .1.76 2.13 3.2 1.51.1-.73.4-1.23.72-1.51-2.48-.28-5.09-1.24-5.09-5.53 0-1.22.44-2.22 1.16-3-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.24-5.11 5.52.4.35.76 1.03.76 2.08V22c0 .29.2.64.77.53A11.1 11.1 0 0 0 12 .9Z"/></svg>Continue with GitHub</button>
+
         <div class="auth-divider">OR</div>
         <button class="guest-btn" type="button" id="guestBtn">Continue as Guest</button>
         <p class="auth-message" id="authMessage" role="status" aria-live="polite">Connecting to Firebase Authentication…</p>
@@ -1832,8 +1830,11 @@
       if (!auth) return setAuthMessage('Firebase is not connected yet. Try again when the connection is ready.', 'error');
       $('emailSignInBtn').disabled = true; $('emailCreateBtn').disabled = true;
       setAuthMessage('Signing in with email…');
-      try { await auth.signInWithEmailAndPassword(values.email, values.password); }
-      catch (error) { setAuthMessage(emailAuthError(error), 'error'); }
+      try {
+        const result = await auth.signInWithEmailAndPassword(values.email, values.password);
+        showApp(result.user);
+        setAuthMessage('Signed in successfully. Opening your dashboard…', 'success');
+      } catch (error) { setAuthMessage(emailAuthError(error), 'error'); }
       finally { $('emailSignInBtn').disabled = false; $('emailCreateBtn').disabled = false; }
     });
     $('emailCreateBtn').addEventListener('click', async () => {
@@ -1862,86 +1863,6 @@
       } catch (error) { setAuthMessage(emailAuthError(error), 'error'); }
     });
 
-    $('googleBtn').addEventListener('click', async () => {
-      if (!auth) return setAuthMessage('Firebase is not connected yet.', 'error');
-      $('googleBtn').disabled = true; setAuthMessage(pendingGithubCredential ? 'Sign in with the Google account you already use for FinSim. GitHub will then be linked automatically…' : 'Opening Google sign-in…');
-      try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        provider.setCustomParameters({prompt:'select_account'});
-        let result;
-        try {
-          result = await auth.signInWithPopup(provider);
-        } catch (popupError) {
-          // Only fall back when the browser explicitly blocks or cannot open the popup.
-          if (isMobileAuthClient() && !pendingGithubCredential &&
-              ['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(popupError.code)) {
-            setAuthMessage('Your browser blocked the sign-in window. Trying the secure redirect sign-in…');
-            await auth.signInWithRedirect(provider);
-            return;
-          }
-          throw popupError;
-        }
-
-        // If GitHub reported an existing Google account, link that pending GitHub credential
-        // to the Google-authenticated Firebase user instead of creating a second account.
-        if (pendingGithubCredential) {
-          if (pendingGithubEmail && result.user.email &&
-              pendingGithubEmail.toLowerCase() !== result.user.email.toLowerCase()) {
-            pendingGithubCredential = null;
-            pendingGithubEmail = null;
-            setAuthMessage('Please choose the same Google email address that matches your GitHub account, then try GitHub linking again.', 'error');
-            return;
-          }
-          await result.user.linkWithCredential(pendingGithubCredential);
-          pendingGithubCredential = null;
-          pendingGithubEmail = null;
-          await result.user.reload();
-          setAuthMessage('GitHub is now linked to your existing FinSim account. You can use Google or GitHub next time.', 'success');
-          showToast('GitHub linked successfully!');
-        }
-      } catch (error) {
-        if (error.code === 'auth/credential-already-in-use') {
-          pendingGithubCredential = null;
-          pendingGithubEmail = null;
-          setAuthMessage('That GitHub account is already linked to another FinSim account. Contact support before changing accounts.', 'error');
-        } else {
-          setAuthMessage(readableAuthError(error), 'error');
-        }
-      } finally { $('googleBtn').disabled = false; }
-    });
-
-    $('githubBtn').addEventListener('click', async () => {
-      if (!auth) return setAuthMessage('Firebase is not connected yet.', 'error');
-      $('githubBtn').disabled = true;
-      setAuthMessage('Opening GitHub sign-in…');
-      try {
-        const provider = new firebase.auth.GithubAuthProvider();
-        provider.addScope('read:user');
-        provider.addScope('user:email');
-        try {
-          await auth.signInWithPopup(provider);
-        } catch (popupError) {
-          // Fall back only for browser popup restrictions; ordinary auth errors remain visible.
-          if (isMobileAuthClient() &&
-              ['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(popupError.code)) {
-            setAuthMessage('Your browser blocked the sign-in window. Trying the secure redirect sign-in…');
-            await auth.signInWithRedirect(provider);
-            return;
-          }
-          throw popupError;
-        }
-      } catch (error) {
-        if (error.code === 'auth/account-exists-with-different-credential' && error.credential) {
-          pendingGithubCredential = error.credential;
-          pendingGithubEmail = error.email || null;
-          setAuthMessage('This email already has a FinSim account. Click Continue with Google and choose the same email. We will link GitHub automatically.', 'error');
-        } else {
-          setAuthMessage(readableAuthError(error), 'error');
-        }
-      } finally {
-        $('githubBtn').disabled = false;
-      }
-    });
     async function signOut() {
       if (!auth) return;
       try { await auth.signOut(); showToast('Signed out successfully.'); }
@@ -2069,8 +1990,8 @@
 
     async function initializeFirebase() {
       $('retrySdkBtn').classList.add('hidden');
-      $('googleBtn').disabled = true;
-      $('githubBtn').disabled = true;
+      $('emailSignInBtn').disabled = true;
+      $('emailCreateBtn').disabled = true;
       setAuthMessage('Connecting to Firebase Authentication. Please keep this page open…');
       showAuth();
       try {
@@ -2078,28 +1999,16 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         auth = firebase.auth();
         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
-        // Resolve a pending mobile OAuth redirect before enabling the sign-in buttons.
-        try {
-          await auth.getRedirectResult();
-        } catch (redirectError) {
-          if (redirectError.code === 'auth/account-exists-with-different-credential' && redirectError.credential) {
-            pendingGithubCredential = redirectError.credential;
-            pendingGithubEmail = redirectError.email || null;
-            setAuthMessage('This email already has a FinSim account. Click Continue with Google and choose the same email to link GitHub.', 'error');
-          } else {
-            setAuthMessage(readableAuthError(redirectError), 'error');
-          }
-        }
         auth.onAuthStateChanged(user => {
           if (user) showApp(user); else showAuth();
         }, error => setAuthMessage(readableAuthError(error), 'error'));
-        $('googleBtn').disabled = false;
-        $('githubBtn').disabled = false;
-        setAuthMessage('Firebase is connected (' + source + '). Continue with Google or GitHub to sign in.', 'success');
+        $('emailSignInBtn').disabled = false;
+        $('emailCreateBtn').disabled = false;
+        setAuthMessage('Firebase is connected. Enter your email and password to sign in, or create an account.', 'success');
       } catch (error) {
         auth = null;
-        $('googleBtn').disabled = true;
-        $('githubBtn').disabled = true;
+        $('emailSignInBtn').disabled = true;
+        $('emailCreateBtn').disabled = true;
         showAuth();
         setAuthMessage(error.message || 'Firebase initialization failed. Check the SDK connection.', 'error');
         $('retrySdkBtn').classList.remove('hidden');
