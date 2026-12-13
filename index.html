@@ -1306,7 +1306,7 @@
             }catch(_){failed++;}
           }));
         }
-        if(loaded){accountData.marketDataMeta.YahooFinance=yahooQuoteTime(Date.now()/1000);saveUserData();refreshQuotes({silent:true});}
+        if(loaded){accountData.marketDataMeta.YahooFinance=yahooQuoteTime(Date.now()/1000);saveUserData();refreshQuotes({silent:true});}updatePortfolioPerformanceLiveMark();
         const cached=[...quoteCache.values()].filter(q=>q&&q.unofficial&&Number.isFinite(Number(q.price))).length;
         const message=loaded+' quote(s) updated · '+cached+' unofficial Yahoo quote(s) available · '+failed+' request(s) unavailable. Not exchange-authorised or guaranteed real-time.';
         if(status){status.textContent=message+' Checked '+new Date().toLocaleTimeString('en-IN')+'.';status.style.color=cached?'#e8bd78':'#aab6cb';}
@@ -1487,6 +1487,40 @@
         output.push({date,marketValue,netInvested,totalPnl:marketValue-netInvested,activeCount});
       }
       return output;
+    }
+    function updatePortfolioPerformanceLiveMark(){
+      if(!portfolioPerformanceSeries.length||!accountData.transactions.length)return false;
+      const ordered=[...accountData.transactions].filter(tx=>tx&&tx.date&&['BUY','SELL','DIVIDEND'].includes(tx.type))
+        .sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.createdAt||0)-Number(b.createdAt||0));
+      const quantities=new Map();let cashFlow=0;
+      for(const tx of ordered){
+        const key=portfolioKey(tx.exchange,tx.symbol),qty=Number(tx.quantity||0),price=Number(tx.price||0),charges=Number(tx.charges||0);
+        if(tx.type==='BUY'){quantities.set(key,(quantities.get(key)||0)+qty);cashFlow-=qty*price+charges;}
+        else if(tx.type==='SELL'){quantities.set(key,(quantities.get(key)||0)-qty);cashFlow+=qty*price-charges;}
+        else if(tx.type==='DIVIDEND')cashFlow+=Number(tx.amount||tx.price||0)-charges;
+      }
+      let marketValue=0,held=0;
+      for(const [key,qty] of quantities){
+        if(qty<=0.0000001)continue;
+        held++;
+        const parts=key.split(':'),quote=getDisplayQuote(parts[0],parts.slice(1).join(':'));
+        if(!quote||quote.error||quote.simulated||!quote.unofficial||!Number.isFinite(Number(quote.price))||Number(quote.price)<=0)return false;
+        marketValue+=qty*Number(quote.price);
+      }
+      if(!held)return false;
+      const now=new Date(),date=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+      const point={date,marketValue,netInvested:-cashFlow,totalPnl:marketValue+cashFlow,activeCount:held,live:true};
+      const last=portfolioPerformanceSeries[portfolioPerformanceSeries.length-1];
+      if(last&&last.date===date)portfolioPerformanceSeries[portfolioPerformanceSeries.length-1]=point;
+      else portfolioPerformanceSeries.push(point);
+      drawPortfolioPerformance();
+      $('portfolioPerformanceValue').textContent=formatINR(marketValue);
+      $('portfolioPerformancePnl').textContent=(point.totalPnl>0?'+':'')+formatINR(point.totalPnl);
+      $('portfolioPerformancePnl').className=point.totalPnl>=0?'pnl-positive':'pnl-negative';
+      $('portfolioPerformanceDate').textContent='Live · '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+      const meta=$('portfolioPerformanceMeta');if(meta)meta.textContent=portfolioPerformanceSeries.length+' points · latest holding quotes';
+      setPortfolioPerformanceStatus('Latest portfolio value marked from '+held+' holding quote(s) at '+now.toLocaleTimeString('en-IN')+'. Yahoo Finance quotes are unofficial and may be delayed; updates run while this page is open.','good');
+      return true;
     }
     async function loadPortfolioPerformance({force=false,silent=true}={}){
       const status=$('portfolioPerformanceStatus');if(!status)return;
