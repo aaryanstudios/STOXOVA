@@ -601,6 +601,32 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
+(() => {
+  const isMobile = () => window.matchMedia('(max-width: 760px)').matches ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  function recover(message) {
+    if (!isMobile()) return;
+    const auth = document.getElementById('authScreen');
+    const app = document.getElementById('appShell');
+    if (!auth || !app || !auth.classList.contains('hidden') || !app.classList.contains('hidden')) return;
+    auth.classList.remove('hidden');
+    app.classList.add('hidden');
+    const status = document.getElementById('authMessage');
+    if (status) {
+      status.textContent = 'FinSim recovered from a page error. Reload the page and try again.' +
+        (message ? ' Details: ' + String(message).slice(0,140) : '');
+      status.classList.add('error');
+    }
+  }
+  window.addEventListener('error', event => setTimeout(() => recover(event.message || 'A page script failed.'), 0));
+  window.addEventListener('unhandledrejection', event => {
+    const reason = event.reason;
+    setTimeout(() => recover(reason && reason.message ? reason.message : String(reason || 'A background task failed.')), 0);
+  });
+  window.addEventListener('pageshow', () => setTimeout(() => recover('A screen did not load correctly.'), 1800));
+})();
+</script>
+<script>
   (() => {
     'use strict';
     // Firebase Web App configuration copied from the FinSim India project settings.
@@ -1674,13 +1700,19 @@
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({prompt:'select_account'});
-        // Mobile browsers are more reliable with full-page OAuth redirects than popups.
-        // Keep the popup for the special account-linking step so its pending credential remains available.
-        if (isMobileAuthClient() && !pendingGithubCredential) {
-          await auth.signInWithRedirect(provider);
-          return;
+        let result;
+        try {
+          result = await auth.signInWithPopup(provider);
+        } catch (popupError) {
+          // Only fall back when the browser explicitly blocks or cannot open the popup.
+          if (isMobileAuthClient() && !pendingGithubCredential &&
+              ['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(popupError.code)) {
+            setAuthMessage('Your browser blocked the sign-in window. Trying the secure redirect sign-in…');
+            await auth.signInWithRedirect(provider);
+            return;
+          }
+          throw popupError;
         }
-        const result = await auth.signInWithPopup(provider);
 
         // If GitHub reported an existing Google account, link that pending GitHub credential
         // to the Google-authenticated Firebase user instead of creating a second account.
@@ -1718,12 +1750,18 @@
         const provider = new firebase.auth.GithubAuthProvider();
         provider.addScope('read:user');
         provider.addScope('user:email');
-        // Use redirect authentication on phones to avoid blocked or blank popup windows.
-        if (isMobileAuthClient()) {
-          await auth.signInWithRedirect(provider);
-          return;
+        try {
+          await auth.signInWithPopup(provider);
+        } catch (popupError) {
+          // Fall back only for browser popup restrictions; ordinary auth errors remain visible.
+          if (isMobileAuthClient() &&
+              ['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(popupError.code)) {
+            setAuthMessage('Your browser blocked the sign-in window. Trying the secure redirect sign-in…');
+            await auth.signInWithRedirect(provider);
+            return;
+          }
+          throw popupError;
         }
-        await auth.signInWithPopup(provider);
       } catch (error) {
         if (error.code === 'auth/account-exists-with-different-credential' && error.credential) {
           pendingGithubCredential = error.credential;
@@ -1872,7 +1910,7 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         auth = firebase.auth();
         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
-        // Resolve any pending phone sign-in redirect before enabling the sign-in buttons.
+        // Resolve a pending mobile OAuth redirect before enabling the sign-in buttons.
         try {
           await auth.getRedirectResult();
         } catch (redirectError) {
