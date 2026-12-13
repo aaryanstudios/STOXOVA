@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="manifest" href="/FinSim-India/manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="/FinSim-India/icons/icon-192.png">
   <meta name="theme-color" content="#0a1020">
@@ -259,6 +259,126 @@
     .portfolio-performance-status.error{color:#ff9aa8}
     .portfolio-performance-status.good{color:#62d9b1}
     @media(max-width:520px){.portfolio-performance-stats{grid-template-columns:1fr 1fr}.portfolio-performance-chart{height:220px}}
+  
+    /* ===== MOBILE LAYOUT: SHOW THE FULL SIGN-IN EXPERIENCE ===== */
+    @media(max-width:760px){
+      html,body{width:100%;min-width:320px;overflow-x:hidden}
+      .auth-screen{
+        grid-template-columns:minmax(0,1fr);
+        align-content:start;
+        min-height:100vh;
+        min-height:100svh;
+      }
+      .auth-showcase{
+        display:flex!important;
+        min-height:0;
+        padding:18px 20px 8px;
+        justify-content:flex-start;
+      }
+      .auth-showcase:after{width:340px;height:340px;right:-230px;top:6%;opacity:.55}
+      .auth-copy{max-width:650px;margin:17px 0 12px}
+      .auth-copy h1{font-size:clamp(32px,8.5vw,43px)!important;line-height:1.04;letter-spacing:-1.8px!important;margin:10px 0 7px}
+      .auth-copy p{max-width:560px;font-size:12px;line-height:1.5;margin:0}
+      .auth-bullets{gap:7px 14px;font-size:10px;margin-top:2px}
+      .auth-side{
+        min-height:0;
+        padding:10px 20px max(22px,env(safe-area-inset-bottom));
+        place-items:start center;
+      }
+      .auth-card{width:min(100%,460px);padding:20px;border-radius:19px!important}
+      .auth-card h2{font-size:22px;line-height:1.2}
+      .auth-lead{font-size:11px;line-height:1.5;margin-bottom:13px}
+      .auth-divider{margin:12px 0}
+      .social-btn{min-height:43px;margin:7px 0;padding:10px 12px}
+      .auth-message{margin-top:9px}
+      .auth-legal{margin-top:10px}
+      .app{grid-template-columns:minmax(0,1fr);min-width:0}
+      .sidebar{width:min(280px,84vw);height:100dvh;max-height:100dvh;overflow-y:auto;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+      .main{min-width:0;width:100%;padding:17px 13px max(25px,env(safe-area-inset-bottom))}
+      .topbar{align-items:flex-start;gap:8px;margin-bottom:21px}
+      .topbar h1{font-size:20px}
+      .topbar .eyebrow{font-size:8px;letter-spacing:1px}
+      .top-right{gap:6px;flex-shrink:0}
+      .user-pill{max-width:145px;padding:5px 7px}
+      .user-email{max-width:82px;font-size:9px}
+      .top-right>.btn{padding:9px 10px;font-size:10px}
+      .grid-four{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .grid-two{grid-template-columns:minmax(0,1fr);gap:11px}
+      .panel,.stat{min-width:0}
+      .panel{padding:15px}
+      .stat{padding:13px}
+      .stat-value{font-size:clamp(15px,4.6vw,20px);overflow-wrap:anywhere}
+      .market-index-grid,.settings-grid{grid-template-columns:minmax(0,1fr)}
+      .home-index-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .home-index-item{padding:10px;min-width:0}
+      .home-index-item strong{font-size:clamp(16px,5vw,21px)}
+      .company-list{grid-template-columns:minmax(0,1fr)}
+      .page-intro{align-items:flex-start;flex-direction:column;gap:8px}
+      .page-intro>div{min-width:0}
+      .market-bar{gap:8px}
+      .search,.select{min-width:0;width:100%;flex:1 1 100%}
+      .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .setting-row{align-items:flex-start}
+      .portfolio-performance-chart{height:215px}
+      .portfolio-performance-toolbar{align-items:flex-start}
+      .quote-detail-backdrop{padding:9px;align-items:flex-start}
+      .quote-detail{width:100%;max-height:calc(100dvh - 18px);margin:auto 0;padding:16px}
+      .quote-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .table-wrap,.quote-history-table-wrap{max-width:100%;overscroll-behavior-x:contain}
+      .toast{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}
+    }
+    @media(max-width:520px){
+      .auth-showcase{padding:15px 16px 7px}
+      .auth-showcase .brand{font-size:17px}
+      .auth-showcase .brand-mark{width:36px;height:36px}
+      .auth-copy{margin:13px 0 9px}
+      .auth-copy h1{font-size:clamp(30px,9vw,38px)!important}
+      .auth-copy p{font-size:11px}
+      .auth-bullets{gap:6px 10px;font-size:9px}
+      .auth-side{padding:8px 16px max(18px,env(safe-area-inset-bottom))}
+      .auth-card{padding:17px}
+      .auth-card h2{font-size:20px}
+      .main{padding-left:11px;padding-right:11px}
+      .topbar{gap:5px}
+      .topbar>div:first-child{gap:7px!important}
+      .mobile-menu{padding:8px 9px}
+      .top-right>.btn{padding:8px 9px}
+      .home-index-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .portfolio-performance-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .portfolio-performance-chart{height:205px}
+      .quote-detail-price{gap:8px;margin:17px 0 7px}
+      .quote-detail-stats{gap:7px}
+      .setting-row{flex-direction:column}
+    }
+    @media(max-width:390px){
+      .auth-copy h1{font-size:30px!important}
+      .auth-copy p{font-size:10px;line-height:1.4}
+      .auth-bullets{font-size:8px;gap:5px 8px}
+      .auth-card{padding:15px}
+      .user-pill{display:none}
+      .grid-four{gap:7px}
+      .stat{padding:11px}
+      .stat-value{font-size:15px}
+      .home-index-item strong{font-size:16px}
+      .portfolio-performance-stats{grid-template-columns:1fr 1fr}
+    }
+    @media(max-width:760px) and (max-height:720px){
+      .auth-showcase{padding-top:12px;padding-bottom:4px}
+      .auth-copy{margin:9px 0 7px}
+      .auth-copy h1{font-size:clamp(28px,7.5vw,36px)!important;margin:7px 0 5px}
+      .auth-copy p{font-size:10px;line-height:1.35}
+      .auth-bullets{gap:5px 9px}
+      .auth-side{padding-top:6px}
+      .auth-card{padding:14px 16px}
+      .auth-card h2{font-size:19px}
+      .auth-lead{margin-bottom:9px}
+      .auth-divider{margin:8px 0}
+      .social-btn{min-height:39px;margin:5px 0;padding:8px 10px}
+      .auth-message{margin-top:6px}
+      .auth-legal{margin-top:7px}
+    }
+    /* ===== END MOBILE LAYOUT ===== */
+
   </style>
 </head>
 <body>
