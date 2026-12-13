@@ -810,10 +810,9 @@
       loadPortfolioPerformance({silent:true});
     }
     function showAuth() {
-      // Keep the dashboard available; sign-in is optional and opens as a modal.
-      $('authScreen').classList.add('hidden');
-      $('appShell').classList.remove('hidden');
-      showApp(getGuestUser());
+      // Require authentication before entering the dashboard.
+      $('appShell').classList.add('hidden');
+      $('authScreen').classList.remove('hidden');
     }
     function showToast(message) {
       const t = $('toast'); t.textContent = message; t.classList.add('show');
