@@ -1674,6 +1674,12 @@
       try {
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({prompt:'select_account'});
+        // Mobile browsers are more reliable with full-page OAuth redirects than popups.
+        // Keep the popup for the special account-linking step so its pending credential remains available.
+        if (isMobileAuthClient() && !pendingGithubCredential) {
+          await auth.signInWithRedirect(provider);
+          return;
+        }
         const result = await auth.signInWithPopup(provider);
 
         // If GitHub reported an existing Google account, link that pending GitHub credential
@@ -1712,6 +1718,11 @@
         const provider = new firebase.auth.GithubAuthProvider();
         provider.addScope('read:user');
         provider.addScope('user:email');
+        // Use redirect authentication on phones to avoid blocked or blank popup windows.
+        if (isMobileAuthClient()) {
+          await auth.signInWithRedirect(provider);
+          return;
+        }
         await auth.signInWithPopup(provider);
       } catch (error) {
         if (error.code === 'auth/account-exists-with-different-credential' && error.credential) {
@@ -1845,6 +1856,11 @@
       throw new Error('Firebase SDK could not be downloaded from the official Firebase CDN. Check your internet connection or browser/network settings, then click Retry Firebase connection. Details: ' + failures.join(' | '));
     }
 
+    function isMobileAuthClient() {
+      return window.matchMedia('(max-width: 760px)').matches ||
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    }
+
     async function initializeFirebase() {
       $('retrySdkBtn').classList.add('hidden');
       $('googleBtn').disabled = true;
@@ -1856,6 +1872,18 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         auth = firebase.auth();
         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        // Resolve any pending phone sign-in redirect before enabling the sign-in buttons.
+        try {
+          await auth.getRedirectResult();
+        } catch (redirectError) {
+          if (redirectError.code === 'auth/account-exists-with-different-credential' && redirectError.credential) {
+            pendingGithubCredential = redirectError.credential;
+            pendingGithubEmail = redirectError.email || null;
+            setAuthMessage('This email already has a FinSim account. Click Continue with Google and choose the same email to link GitHub.', 'error');
+          } else {
+            setAuthMessage(readableAuthError(redirectError), 'error');
+          }
+        }
         auth.onAuthStateChanged(user => {
           if (user) showApp(user); else showAuth();
         }, error => setAuthMessage(readableAuthError(error), 'error'));
@@ -1871,6 +1899,30 @@
         $('retrySdkBtn').classList.remove('hidden');
       }
     }
+
+    // Last-resort mobile recovery: never leave both the sign-in and app shells hidden.
+    function recoverMobileBlankScreen(message) {
+      if (!isMobileAuthClient()) return;
+      const authScreen = $('authScreen');
+      const appShell = $('appShell');
+      if (!authScreen || !appShell) return;
+      const bothHidden = authScreen.classList.contains('hidden') && appShell.classList.contains('hidden');
+      if (!bothHidden) return;
+      authScreen.classList.remove('hidden');
+      appShell.classList.add('hidden');
+      const messageBox = $('authMessage');
+      if (messageBox) {
+        messageBox.textContent = 'FinSim recovered from a page error. Reload the page and try again.' +
+          (message ? ' Details: ' + String(message).slice(0,180) : '');
+        messageBox.classList.add('error');
+      }
+      console.error('FinSim mobile screen recovery:', message || 'Both app screens were hidden.');
+    }
+    window.addEventListener('error', event => recoverMobileBlankScreen(event.message || 'A page script failed.'));
+    window.addEventListener('unhandledrejection', event => {
+      const reason = event.reason;
+      recoverMobileBlankScreen(reason && reason.message ? reason.message : String(reason || 'A background task failed.'));
+    });
 
     $('retrySdkBtn').addEventListener('click', initializeFirebase);
     initializeFirebase();
