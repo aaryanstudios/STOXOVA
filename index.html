@@ -420,7 +420,19 @@
     }
     /* ===== END MOBILE LAYOUT ===== */
 
-  </style>
+  
+    :root[data-theme="light"]{color-scheme:light;--bg:#f3f7f8;--panel:#ffffff;--panel2:#edf3f4;--line:#d8e2e4;--text:#17282c;--muted:#62777b;--shadow:0 16px 42px #173b3b12}
+    :root[data-theme="light"] html,:root[data-theme="light"] body{background:var(--bg);color:var(--text)}
+    :root[data-theme="light"] .sidebar,:root[data-theme="light"] .side-foot,:root[data-theme="light"] .user-pill,:root[data-theme="light"] .panel,:root[data-theme="light"] .stat,:root[data-theme="light"] .market-index,:root[data-theme="light"] .quote-detail,:root[data-theme="light"] .modal-card{background:#fff;color:var(--text);border-color:var(--line)}
+    :root[data-theme="light"] .main{background:var(--bg)}
+    :root[data-theme="light"] .nav button{color:#52696d}
+    :root[data-theme="light"] .nav button:hover,:root[data-theme="light"] .nav button.active{background:#dff4ef;color:#087d70}
+    :root[data-theme="light"] .user-email,:root[data-theme="light"] .stat-help,:root[data-theme="light"] .setting-row small{color:var(--muted)}
+    :root[data-theme="light"] .btn,:root[data-theme="light"] .select,:root[data-theme="light"] input,:root[data-theme="light"] textarea{background:#fff;color:var(--text);border-color:var(--line)}
+    :root[data-theme="light"] .table-wrap,:root[data-theme="light"] table{background:#fff;color:var(--text)}
+    :root[data-theme="light"] th{color:#60777a}
+    :root[data-theme="light"] .side-foot p{color:var(--muted)}
+</style>
 </head>
 <body>
   <section class="auth-screen" id="authScreen">
@@ -609,6 +621,7 @@
           <div class="panel"><div class="panel-head"><h3>Market data status</h3><span class="tag">DATA POLICY</span></div><div class="setting-row"><div><strong>Public historical quote feed</strong><small id="settingsFeedStatus">Checking the repository snapshot status…</small></div><span class="tag">30+ DAY HISTORICAL</span></div><div class="setting-row"><div><strong>Exchange coverage</strong><small>NSE and BSE cash equities included only when present in the validated snapshot. Derivatives, bonds and ETFs are not assumed to be included.</small></div><span class="tag">CASH EQUITY</span></div><div class="setting-row"><div><strong>Real-time streaming</strong><small id="settingsLiveStatus">Not connected. This GitHub Pages build has no licensed live-data provider or secure streaming backend configured.</small></div><span class="tag">NOT LIVE</span></div><div class="setting-row"><div><strong>Check historical snapshot</strong><small>Fetch the latest eligible 30+ day delayed snapshot published in the repository.</small></div><button class="btn" id="settingsRefreshSnapshot" type="button">Check now</button></div><div class="setting-row"><div><strong>Data storage</strong><small>Watchlist, portfolio records and preferences are stored locally in this browser; cloud sync is not configured.</small></div><span class="tag">LOCAL</span></div></div>
           <div class="panel"><div class="panel-head"><h3>Dashboard preferences</h3><span class="tag">SAVED ON THIS DEVICE</span></div>
             <div class="setting-row"><div><strong>Default exchange</strong><small>Exchange selected when opening Markets.</small></div><select class="select preference-control" id="prefExchange"><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div>
+            <div class="setting-row"><div><strong>Colour mode</strong><small>Switch between light and dark appearance.</small></div><select class="select preference-control" id="prefTheme"><option value="dark">Dark mode</option><option value="light">Light mode</option></select></div>
             <div class="setting-row"><div><strong>Accent colour</strong><small>Choose a restrained dashboard highlight.</small></div><select class="select preference-control" id="prefAccent"><option value="teal">Teal</option><option value="blue">Ocean blue</option><option value="green">Emerald</option></select></div>
             <div class="setting-row"><div><strong>Layout density</strong><small>Choose more room or more rows on screen.</small></div><select class="select preference-control" id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
             <div class="setting-row"><div><strong>Automatic snapshot refresh</strong><small>Checks the published historical quote file every 60 seconds while FinSim is open. Prices remain 31+ days delayed.</small></div><select class="select preference-control" id="prefRefresh"><option value="1">Every 60 seconds</option></select></div>
@@ -758,10 +771,10 @@
     const marketDisplayMode = 'official';
     let selectedMarketExchange = 'NSE';
     const preferencesKey='finsim_india_preferences_v1';
-    let preferences={density:'comfortable',accent:'teal',refreshHours:1,reducedMotion:false,defaultExchange:'NSE'};
+    let preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:1,reducedMotion:false,defaultExchange:'NSE'};
     try{preferences={...preferences,...JSON.parse(localStorage.getItem(preferencesKey)||'{}')};}catch(_){}
     function savePreferences(){try{localStorage.setItem(preferencesKey,JSON.stringify(preferences));}catch(_){showToast('Could not save preferences in this browser.');}}
-    function applyPreferences(){document.documentElement.dataset.density=preferences.density;document.documentElement.dataset.accent=preferences.accent;document.documentElement.dataset.reduceMotion=String(!!preferences.reducedMotion);selectedMarketExchange=preferences.defaultExchange==='BSE'?'BSE':'NSE';}
+    function applyPreferences(){document.documentElement.dataset.density=preferences.density;document.documentElement.dataset.accent=preferences.accent;document.documentElement.dataset.reduceMotion=String(!!preferences.reducedMotion);document.documentElement.dataset.theme=preferences.theme==='light'?'light':'dark';selectedMarketExchange=preferences.defaultExchange==='BSE'?'BSE':'NSE';}
     applyPreferences();
     let quoteFetchRunning = false;
     let quoteLastUpdated = null;
@@ -1912,14 +1925,14 @@
     });
     $('moversLimit').addEventListener('change', renderTopMovers);
     const liveStatus=$('settingsLiveStatus');if(liveStatus)liveStatus.textContent='No licensed real-time provider is configured. The earlier Yahoo Finance fallback is unofficial, may be delayed, and refreshes every five minutes only while this page is open.';
-    const prefExchange=$('prefExchange'),prefAccent=$('prefAccent'),prefDensity=$('prefDensity'),prefRefresh=$('prefRefresh'),prefMotion=$('prefMotion');
-    function syncPreferenceControls(){if(!prefExchange)return;prefExchange.value=preferences.defaultExchange;prefAccent.value=preferences.accent;prefDensity.value=preferences.density;if(prefRefresh)prefRefresh.value='1';prefMotion.checked=!!preferences.reducedMotion;}
+    const prefExchange=$('prefExchange'),prefAccent=$('prefAccent'),prefDensity=$('prefDensity'),prefRefresh=$('prefRefresh'),prefMotion=$('prefMotion'),prefTheme=$('prefTheme');
+    function syncPreferenceControls(){if(!prefExchange)return;prefExchange.value=preferences.defaultExchange;prefAccent.value=preferences.accent;prefDensity.value=preferences.density;if(prefTheme)prefTheme.value=preferences.theme||'dark';if(prefRefresh)prefRefresh.value='1';prefMotion.checked=!!preferences.reducedMotion;}
     syncPreferenceControls();
-    [prefExchange,prefAccent,prefDensity,prefRefresh,prefMotion].forEach(control=>control&&control.addEventListener('change',()=>{
-      preferences.defaultExchange=prefExchange.value;preferences.accent=prefAccent.value;preferences.density=prefDensity.value;preferences.refreshHours=1;preferences.reducedMotion=prefMotion.checked;
+    [prefExchange,prefAccent,prefDensity,prefRefresh,prefMotion,prefTheme].forEach(control=>control&&control.addEventListener('change',()=>{
+      preferences.defaultExchange=prefExchange.value;preferences.accent=prefAccent.value;preferences.density=prefDensity.value;preferences.theme=prefTheme?prefTheme.value:'dark';preferences.refreshHours=1;preferences.reducedMotion=prefMotion.checked;
       applyPreferences();savePreferences();scheduleSnapshotChecks();selectedMarketExchange=preferences.defaultExchange;$('marketDataExchange').value=selectedMarketExchange;renderCompanies();renderTopMovers();renderWatchlist();showToast('Dashboard preferences saved.');
     }));
-    $('resetPreferences').addEventListener('click',()=>{preferences={density:'comfortable',accent:'teal',refreshHours:6,reducedMotion:false,defaultExchange:'NSE'};applyPreferences();savePreferences();syncPreferenceControls();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast('Default preferences restored.');});
+    $('resetPreferences').addEventListener('click',()=>{preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:6,reducedMotion:false,defaultExchange:'NSE'};applyPreferences();savePreferences();syncPreferenceControls();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast('Default preferences restored.');});
 
     $('refreshMoversBtn').addEventListener('click', () => $('marketCsvFile').click());
 
