@@ -460,7 +460,6 @@
     .quote-detail-info-grid>div{min-width:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
     .quote-detail-info-grid small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}.quote-detail-info-grid strong{display:block;font-size:12px;overflow-wrap:anywhere}
     .clickable-data-row{cursor:pointer}.clickable-data-row:hover td{background:rgba(55,190,170,.075)}.clickable-data-row:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}
-    #ordersTable table{min-width:720px}
     @media(max-width:620px){.quote-detail-actions .btn{flex:1 1 auto}.quote-detail-info-grid{grid-template-columns:1fr}.quote-detail-tabs button{padding:8px 10px}}
 </style>
 </head>
@@ -501,7 +500,6 @@
         <button data-page="markets"><span class="nav-ico">↗</span>Markets</button>
         <button data-page="movers"><span class="nav-ico">↕</span>Top Gainers/Losers</button>
         <button data-page="watchlist"><span class="nav-ico">☆</span>Watchlist</button>
-        <button data-page="orders"><span class="nav-ico">▤</span>Orders</button>
         <button data-page="portfolio"><span class="nav-ico">◫</span>Portfolio</button>
         <button data-page="settings"><span class="nav-ico">⚙</span>Settings</button>
       </nav>
@@ -616,13 +614,6 @@
         <div class="page-intro"><div><h2>Your watchlist</h2><p>Track companies you want to follow. Your watchlist is saved in this browser for this account.</p></div></div>
         <div class="company-list" id="watchlistList"></div>
       </section>
-      <section class="page" id="page-orders">
-        <div class="page-intro"><div><h2>Orders &amp; activity</h2><p>Open a recorded company transaction to see its quote, chart and portfolio context.</p></div></div>
-        <div class="panel"><div class="panel-head"><h3>Recorded transaction history</h3><small id="ordersCount">0 records</small></div>
-          <div id="ordersTable" class="table-wrap"><div class="holding-empty">No completed transactions have been recorded yet.</div></div>
-        </div>
-        <div class="notice">These are records you entered in FinSim after completing a transaction with your broker. FinSim does not place, modify, cancel or receive live exchange orders. Live order-book depth is not connected.</div>
-      </section>
       <section class="page" id="page-portfolio">
         <div class="page-intro"><div><h2>Your portfolio</h2><p>Record completed investments from your broker. FinSim does not place exchange orders.</p></div></div>
         <div class="grid-four">
@@ -669,7 +660,7 @@
             <div class="setting-row"><div><strong>Reduce motion</strong><small>Disable number animations and interface transitions where supported.</small></div><input id="prefMotion" type="checkbox" style="width:18px;height:18px;accent-color:#35b7a5"></div>
             <div class="setting-row"><div><strong>Reset preferences</strong><small>Restore the default FinSim dashboard setup.</small></div><button class="btn" id="resetPreferences" type="button">Reset settings</button></div>
           <div class="panel settings-section" id="setting-dashboard"><div class="panel-head"><h3>Dashboard</h3><span class="tag">SAVED ON THIS DEVICE</span></div>
-            <div class="setting-row"><div><strong>Default opening page</strong><small>Choose which FinSim page opens after entering the app.</small></div><select class="select extra-pref" data-pref="defaultPage"><option value="home">Home</option><option value="markets">Markets</option><option value="movers">Top movers</option><option value="watchlist">Watchlist</option><option value="orders">Orders</option><option value="portfolio">Portfolio</option><option value="settings">Settings</option></select></div>
+            <div class="setting-row"><div><strong>Default opening page</strong><small>Choose which FinSim page opens after entering the app.</small></div><select class="select extra-pref" data-pref="defaultPage"><option value="home">Home</option><option value="markets">Markets</option><option value="movers">Top movers</option><option value="watchlist">Watchlist</option><option value="portfolio">Portfolio</option><option value="settings">Settings</option></select></div>
           </div>
           <div class="panel settings-section" id="setting-market"><div class="panel-head"><h3>Market preferences</h3><span class="tag">SAVED ON THIS DEVICE</span></div>
             <div class="setting-row"><div><strong>Default exchange</strong><small>Exchange selected when opening Markets.</small></div><select class="select preference-control" id="prefExchange"><option value="NSE">NSE</option><option value="BSE">BSE</option></select></div>
@@ -965,10 +956,9 @@
       $('settingsProvider').textContent = user.isGuest ? 'Local storage (no account sync)' : ((user.providerData || []).map(p => p.providerId).join(', ') || 'Firebase');
       $('signOutBtn').classList.toggle('hidden', !!user.isGuest);
       $('settingsSignOut').classList.toggle('hidden', !!user.isGuest);
-      navigate(['home','markets','movers','watchlist','orders','portfolio','settings'].includes(preferences.defaultPage)?preferences.defaultPage:'home');
+      navigate(['home','markets','movers','watchlist','portfolio','settings'].includes(preferences.defaultPage)?preferences.defaultPage:'home');
       renderCompanies();
       renderWatchlist();
-      renderOrders();
       renderPortfolio();
       updateWalletDisplays();
       refreshQuotes({silent:true});
@@ -989,12 +979,11 @@
     function navigate(page) {
       document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${page}`));
       document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-      $('pageTitle').textContent = ({home:'Home',markets:'Markets',movers:'Top Gainers/Losers',watchlist:'Watchlist',orders:'Orders & Activity',portfolio:'Portfolio',settings:'Settings'})[page] || 'Home';
+      $('pageTitle').textContent = ({home:'Home',markets:'Markets',movers:'Top Gainers/Losers',watchlist:'Watchlist',portfolio:'Portfolio',settings:'Settings'})[page] || 'Home';
       $('sidebar').classList.remove('open');
       if (page === 'markets') { $('marketDataExchange').value=selectedMarketExchange; renderCompanies(); }
       if (page === 'movers') renderTopMovers();
       if (page === 'watchlist') renderWatchlist();
-      if (page === 'orders') renderOrders();
       if (page === 'portfolio') { renderPortfolio(); loadPortfolioPerformance({silent:true}); }
     }
     function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1223,7 +1212,7 @@
       if(context){
         contextBox.textContent=context.type==='HOLDING'
           ?'Opened from your portfolio holding · '+symbol+' · '+exchange+'.'
-          :'Opened from saved '+(context.source==='orders'?'Orders':'Portfolio')+': '+context.type+' · '+context.date+' · '+(context.type==='DIVIDEND'?'Dividend '+formatINR(context.price):String(context.quantity)+' shares at '+formatINR(context.price))+'. This is a local record, not a live broker order.';
+          :'Opened from saved Portfolio: '+context.type+' · '+context.date+' · '+(context.type==='DIVIDEND'?'Dividend '+formatINR(context.price):String(context.quantity)+' shares at '+formatINR(context.price))+'. This is a local record, not a live broker order.';
       }else contextBox.textContent='';
       if(!equity){setQuoteDetailTab('overview');return;}
       const company=companies.find(c=>c.symbol===symbol),watched=accountData.watchlist.includes(symbol);
@@ -1890,14 +1879,6 @@
         if ($(id)) $(id).className='stat-value '+((id==='portfolioRealized'||id==='realizedHomeValue'?realized:unrealized)>=0?'pnl-positive':'pnl-negative');
       });
     }
-    function renderOrders() {
-      const container=$('ordersTable');if(!container)return;
-      const txs=[...accountData.transactions].sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.createdAt||0)-Number(a.createdAt||0));
-      $('ordersCount').textContent=txs.length+' record'+(txs.length===1?'':'s');
-      if(!txs.length){container.innerHTML='<div class="holding-empty">No completed transactions have been recorded yet. Add a completed purchase, sale or dividend in Portfolio.</div>';return;}
-      container.innerHTML='<table><thead><tr><th>Date</th><th>Type</th><th>Company</th><th>Exchange</th><th>Quantity</th><th>Price / amount</th><th>Charges</th><th>Record status</th></tr></thead><tbody>'+
-        txs.map(tx=>'<tr class="clickable-data-row" data-stock-symbol="'+escapeHtml(tx.symbol)+'" data-stock-exchange="'+escapeHtml(tx.exchange)+'" data-transaction-id="'+escapeHtml(tx.id)+'" tabindex="0" role="button" aria-label="View '+escapeHtml(tx.symbol)+' transaction details"><td>'+escapeHtml(tx.date)+'</td><td><span class="tag">'+escapeHtml(tx.type)+'</span></td><td><strong>'+escapeHtml((companies.find(c=>c.symbol===tx.symbol)||{}).name||tx.symbol)+'</strong><br><small class="muted">'+escapeHtml(tx.symbol)+'</small></td><td>'+escapeHtml(tx.exchange)+'</td><td>'+(tx.type==='DIVIDEND'?'—':escapeHtml(tx.quantity))+'</td><td>'+formatINR(tx.price)+'</td><td>'+formatINR(tx.charges||0)+'</td><td><span class="tag">Saved in FinSim</span></td></tr>').join('')+'</tbody></table>';
-    }
     function renderPortfolio() {
       if (!$('portfolioHoldings')) return;
       const summary = calculatePortfolio();
@@ -1916,7 +1897,6 @@
       $('portfolioTransactions').innerHTML=txs.length?'<table><thead><tr><th>Date</th><th>Type</th><th>Company</th><th>Exchange</th><th>Quantity</th><th>Price / Amount</th><th>Charges</th><th></th></tr></thead><tbody>'+
         txs.map(tx=>'<tr class="clickable-data-row" data-stock-symbol="'+escapeHtml(tx.symbol)+'" data-stock-exchange="'+escapeHtml(tx.exchange)+'" data-transaction-id="'+escapeHtml(tx.id)+'" tabindex="0" role="button" aria-label="View '+escapeHtml(tx.symbol)+' transaction details"><td>'+escapeHtml(tx.date)+'</td><td><span class="tag">'+escapeHtml(tx.type)+'</span></td><td>'+escapeHtml(tx.symbol)+'</td><td>'+escapeHtml(tx.exchange)+'</td><td>'+(tx.type==='DIVIDEND'?'—':tx.quantity)+'</td><td>'+formatINR(tx.price)+'</td><td>'+formatINR(tx.charges||0)+'</td><td><button class="btn btn-danger tx-delete" type="button" data-delete-tx="'+escapeHtml(tx.id)+'">Delete</button></td></tr>').join('')+'</tbody></table>':'<div class="holding-empty">Your completed purchases, sales and dividends will appear here.</div>';
       updateWalletDisplays();
-      renderOrders();
     }
     function addPortfolioTransaction(event) {
       event.preventDefault();
@@ -1947,7 +1927,6 @@
       $('txQuantity').required=true;
       $('txFormHint').textContent='Enter the completed purchase as shown in your broker contract note. Exchange is required.';
       renderPortfolio();
-      renderOrders();
       loadPortfolioPerformance({force:true,silent:true});
       report('Transaction saved to your portfolio.',true);
     }
@@ -1986,15 +1965,6 @@
     $('portfolioTransactions').addEventListener('keydown',event=>{
       const row=event.target.closest('[data-transaction-id]');if(row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();const tx=accountData.transactions.find(item=>item.id===row.dataset.transactionId);if(tx)openCompanyQuote(tx.symbol,tx.exchange,{...tx,source:'portfolio'});}
     });
-    $('ordersTable').addEventListener('click',event=>{
-      const row=event.target.closest('[data-transaction-id]');if(!row)return;
-      const tx=accountData.transactions.find(item=>item.id===row.dataset.transactionId);
-      if(tx)openCompanyQuote(tx.symbol,tx.exchange,{...tx,source:'orders'});
-    });
-    $('ordersTable').addEventListener('keydown',event=>{
-      const row=event.target.closest('[data-transaction-id]');if(row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();const tx=accountData.transactions.find(item=>item.id===row.dataset.transactionId);if(tx)openCompanyQuote(tx.symbol,tx.exchange,{...tx,source:'orders'});}
-    });
-
     function renderWatchlist() {
       const list = companies.filter(c => accountData.watchlist.includes(c.symbol));
       $('watchlistList').innerHTML = list.length ? list.map(companyCard).join('') : '<div class="panel" style="grid-column:1/-1"><div class="empty-state"><div><div class="empty-icon">☆</div><strong>Your watchlist is empty</strong><p>Open Markets and tap the star beside a company to add it here.</p><button class="btn btn-primary" type="button" data-goto="markets" style="margin-top:13px">Browse companies</button></div></div></div>';
