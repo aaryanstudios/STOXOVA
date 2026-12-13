@@ -1213,6 +1213,7 @@
       const allowed=['overview','history','depth','info','holding'];if(!allowed.includes(tab))return;
       document.querySelectorAll('[data-quote-tab]').forEach(button=>{const active=button.dataset.quoteTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));});
       document.querySelectorAll('.quote-tab-panel').forEach(panel=>{panel.hidden=panel.id!=='quoteTab'+tab.charAt(0).toUpperCase()+tab.slice(1);panel.classList.toggle('active',!panel.hidden);});
+      if(tab==='history')loadQuoteDetailHistory();
     }
     function renderQuoteDetailActions({symbol,exchange,context,isIndex}){
       const actions=$('quoteDetailActions'),tabs=$('quoteDetailTabs'),contextBox=$('quoteDetailContext');
@@ -1260,7 +1261,6 @@
       quoteDetailRange='1w';
       document.querySelectorAll('[data-quote-range]').forEach(button=>button.classList.toggle('active',button.dataset.quoteRange==='1w'));
       quoteDetailBackdrop.classList.add('open');
-      loadQuoteDetailHistory();
     }
     function openCompanyQuote(symbol,exchange=selectedMarketExchange,context=null){
       const company=companies.find(c=>c.symbol===symbol)||{name:symbol,sector:'Custom symbol'};
