@@ -432,6 +432,11 @@
     :root[data-theme="light"] .table-wrap,:root[data-theme="light"] table{background:#fff;color:var(--text)}
     :root[data-theme="light"] th{color:#60777a}
     :root[data-theme="light"] .side-foot p{color:var(--muted)}
+
+    :root[data-font-scale="large"] body{font-size:16px}
+    :root[data-font-scale="xlarge"] body{font-size:18px}
+    :root[data-high-contrast="true"]{--muted:#c2d0d2;--line:#71878b}
+    :root[data-theme="light"][data-high-contrast="true"]{--muted:#344c50;--line:#71878b}
 </style>
 </head>
 <body>
@@ -627,6 +632,29 @@
             <div class="setting-row"><div><strong>Automatic snapshot refresh</strong><small>Checks the published historical quote file every 60 seconds while FinSim is open. Prices remain 31+ days delayed.</small></div><select class="select preference-control" id="prefRefresh"><option value="1">Every 60 seconds</option></select></div>
             <div class="setting-row"><div><strong>Reduce motion</strong><small>Disable number animations and interface transitions where supported.</small></div><input id="prefMotion" type="checkbox" style="width:18px;height:18px;accent-color:#35b7a5"></div>
             <div class="setting-row"><div><strong>Reset preferences</strong><small>Restore the default FinSim dashboard setup.</small></div><button class="btn" id="resetPreferences" type="button">Reset settings</button></div>
+          <div class="panel"><div class="panel-head"><h3>Charts</h3><span class="tag">SAVED PREFERENCE</span></div>
+            <div class="setting-row"><div><strong>Default chart style</strong><small>Preferred view when supported by a chart.</small></div><select class="select extra-pref" data-pref="chartType"><option value="line">Line</option><option value="candlestick">Candlestick</option></select></div>
+            <div class="setting-row"><div><strong>History range</strong><small>Preferred history period.</small></div><select class="select extra-pref" data-pref="chartRange"><option value="1W">1 week</option><option value="1M">1 month</option><option value="3M">3 months</option><option value="1Y">1 year</option><option value="5Y">5 years</option></select></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>Notifications</h3><span class="tag">PREFERENCES ONLY</span></div>
+            <div class="setting-row"><div><strong>Price alert preference</strong><small>Stores your choice; alert delivery is not configured yet.</small></div><input class="extra-pref" data-pref="priceAlerts" type="checkbox"></div>
+            <div class="setting-row"><div><strong>Watchlist updates</strong><small>Stores your choice; push notifications are not configured.</small></div><input class="extra-pref" data-pref="watchlistAlerts" type="checkbox"></div>
+            <div class="setting-row"><div><strong>Portfolio updates</strong><small>Stores your choice; background notifications are not configured.</small></div><input class="extra-pref" data-pref="portfolioAlerts" type="checkbox"></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>Watchlist</h3><span class="tag">SAVED PREFERENCE</span></div>
+            <div class="setting-row"><div><strong>Sort order</strong><small>Preferred ordering for your watchlist.</small></div><select class="select extra-pref" data-pref="watchlistSort"><option value="added">Recently added</option><option value="name">Company name</option></select></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>Portfolio</h3><span class="tag">SAVED PREFERENCE</span></div>
+            <div class="setting-row"><div><strong>Value presentation</strong><small>Choose which total is emphasized in your portfolio view.</small></div><select class="select extra-pref" data-pref="portfolioDisplay"><option value="market">Market value</option><option value="invested">Invested amount</option><option value="both">Both</option></select></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>Privacy and data</h3><span class="tag">THIS BROWSER</span></div>
+            <div class="setting-row"><div><strong>Export FinSim data</strong><small>Download your local watchlist, portfolio records and preferences.</small></div><button class="btn" id="exportFinSimData" type="button">Export JSON</button></div>
+            <div class="setting-row"><div><strong>Clear this browser's FinSim data</strong><small>Removes the current workspace data and preferences from this browser.</small></div><button class="btn btn-danger" id="clearFinSimData" type="button">Clear local data</button></div>
+          </div>
+          <div class="panel"><div class="panel-head"><h3>Accessibility</h3><span class="tag">SAVED ON THIS DEVICE</span></div>
+            <div class="setting-row"><div><strong>Reduce motion</strong><small>Reduce supported animations and transitions.</small></div><input class="extra-pref" data-pref="reducedMotion" type="checkbox"></div>
+            <div class="setting-row"><div><strong>Text size</strong><small>Adjust the app's base text size.</small></div><select class="select extra-pref" data-pref="fontScale"><option value="normal">Normal</option><option value="large">Large</option><option value="xlarge">Extra large</option></select></div>
+            <div class="setting-row"><div><strong>High contrast</strong><small>Increase contrast of borders and muted text.</small></div><input class="extra-pref" data-pref="highContrast" type="checkbox"></div>
           </div>
         </div>
       </section>
@@ -771,10 +799,10 @@
     const marketDisplayMode = 'official';
     let selectedMarketExchange = 'NSE';
     const preferencesKey='finsim_india_preferences_v1';
-    let preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:1,reducedMotion:false,defaultExchange:'NSE'};
+    let preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:1,reducedMotion:false,defaultExchange:'NSE',chartType:'line',chartRange:'1W',priceAlerts:false,watchlistAlerts:false,portfolioAlerts:false,watchlistSort:'added',portfolioDisplay:'market',fontScale:'normal',highContrast:false};
     try{preferences={...preferences,...JSON.parse(localStorage.getItem(preferencesKey)||'{}')};}catch(_){}
     function savePreferences(){try{localStorage.setItem(preferencesKey,JSON.stringify(preferences));}catch(_){showToast('Could not save preferences in this browser.');}}
-    function applyPreferences(){document.documentElement.dataset.density=preferences.density;document.documentElement.dataset.accent=preferences.accent;document.documentElement.dataset.reduceMotion=String(!!preferences.reducedMotion);document.documentElement.dataset.theme=preferences.theme==='light'?'light':'dark';selectedMarketExchange=preferences.defaultExchange==='BSE'?'BSE':'NSE';}
+    function applyPreferences(){document.documentElement.dataset.density=preferences.density;document.documentElement.dataset.accent=preferences.accent;document.documentElement.dataset.reduceMotion=String(!!preferences.reducedMotion);document.documentElement.dataset.theme=preferences.theme==='light'?'light':'dark';document.documentElement.dataset.fontScale=['normal','large','xlarge'].includes(preferences.fontScale)?preferences.fontScale:'normal';document.documentElement.dataset.highContrast=String(!!preferences.highContrast);selectedMarketExchange=preferences.defaultExchange==='BSE'?'BSE':'NSE';}
     applyPreferences();
     let quoteFetchRunning = false;
     let quoteLastUpdated = null;
@@ -1932,7 +1960,13 @@
       preferences.defaultExchange=prefExchange.value;preferences.accent=prefAccent.value;preferences.density=prefDensity.value;preferences.theme=prefTheme?prefTheme.value:'dark';preferences.refreshHours=1;preferences.reducedMotion=prefMotion.checked;
       applyPreferences();savePreferences();scheduleSnapshotChecks();selectedMarketExchange=preferences.defaultExchange;$('marketDataExchange').value=selectedMarketExchange;renderCompanies();renderTopMovers();renderWatchlist();showToast('Dashboard preferences saved.');
     }));
-    $('resetPreferences').addEventListener('click',()=>{preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:6,reducedMotion:false,defaultExchange:'NSE'};applyPreferences();savePreferences();syncPreferenceControls();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast('Default preferences restored.');});
+    const extraPrefs=[...document.querySelectorAll('.extra-pref')];
+    function syncExtraPrefs(){extraPrefs.forEach(el=>{const v=preferences[el.dataset.pref];if(el.type==='checkbox')el.checked=!!v;else if(v!==undefined)el.value=String(v);});}
+    syncExtraPrefs();
+    extraPrefs.forEach(el=>el.addEventListener('change',()=>{preferences[el.dataset.pref]=el.type==='checkbox'?el.checked:el.value;applyPreferences();savePreferences();showToast('Setting saved on this device.');}));
+    $('exportFinSimData').addEventListener('click',()=>{const data={exportedAt:new Date().toISOString(),accountData,preferences};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='finsim-india-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Data export downloaded.');});
+    $('clearFinSimData').addEventListener('click',()=>{if(!confirm('Clear this FinSim browser workspace? This cannot be undone.'))return;try{if(currentUser)localStorage.removeItem('finsim_india_account_'+currentUser.uid);localStorage.removeItem(preferencesKey);}catch(_){}location.reload();});
+    $('resetPreferences').addEventListener('click',()=>{preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:1,reducedMotion:false,defaultExchange:'NSE',chartType:'line',chartRange:'1W',priceAlerts:false,watchlistAlerts:false,portfolioAlerts:false,watchlistSort:'added',portfolioDisplay:'market',fontScale:'normal',highContrast:false};applyPreferences();savePreferences();syncPreferenceControls();syncExtraPrefs();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast('All preferences reset to defaults.');});
 
     $('refreshMoversBtn').addEventListener('click', () => $('marketCsvFile').click());
 
