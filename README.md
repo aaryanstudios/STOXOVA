@@ -43,16 +43,14 @@ The workflow remains disabled until the repository owner has confirmed that the 
 
 The workflow publishes `data/market-quotes.json` to GitHub Pages after the NSE and BSE cash-equity row-count thresholds and index checks pass. The site refreshes that archive on a configurable browser interval while open. This is a delayed historical snapshot, not a live backend.
 
-## Dashboard settings
+## Account data and guest mode
 
-The Settings page includes:
-- Default exchange (NSE/BSE)
-- Teal, ocean-blue or emerald accent
-- Comfortable or compact layout
-- Historical snapshot check interval
-- Reduced-motion preference
+- Signed-in users save their watchlist, completed portfolio transactions, manual prices, market-data metadata, and dashboard/chart preferences to their own Cloud Firestore account document.
+- The same signed-in account can load its saved data on another device.
+- Guest workspaces are temporary and are not written to local storage or Firestore. Reloading or leaving discards guest changes.
+- Firestore must be created and the owner-only rules deployed once. Follow [FIREBASE_ACCOUNT_STORAGE_SETUP.md](FIREBASE_ACCOUNT_STORAGE_SETUP.md).
 
-Preferences are stored locally in the user's browser.
+The Settings page includes default exchange, theme, accent, layout density, chart preferences, watchlist preferences, and accessibility controls.
 
 ## Deployment
 
