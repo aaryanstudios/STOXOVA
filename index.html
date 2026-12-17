@@ -963,6 +963,11 @@
       if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
       cloudSaveTimer=setTimeout(()=>{flushCloudSave();},350);
     }
+    function accountPersistenceNotice(){
+      if(currentUser&&currentUser.isGuest)return 'Guest changes last only for this session.';
+      if(!db||!cloudAccountWritable)return 'Cloud saving is unavailable; this change is only in the current session.';
+      return 'Changes are queued to sync to your signed-in account.';
+    }
     async function loadUserData(user){
       const token=++accountLoadToken;
       accountDataReady=false;cloudAccountWritable=false;quoteCache.clear();
@@ -1990,7 +1995,7 @@
       $('txFormHint').textContent='Enter the completed purchase as shown in your broker contract note. Exchange is required.';
       renderPortfolio();
       loadPortfolioPerformance({force:true,silent:true});
-      report('Transaction saved to your portfolio.',true);
+      report(currentUser&&currentUser.isGuest?'Transaction added for this guest session only.':(cloudAccountWritable?'Transaction added. '+accountPersistenceNotice():'Transaction added for this session only; cloud saving is unavailable.'),true);
     }
     $('portfolioTransactionForm').addEventListener('submit',addPortfolioTransaction);
     $('txType').addEventListener('change',()=>{
@@ -2165,12 +2170,12 @@
     syncPreferenceControls();
     [prefExchange,prefAccent,prefDensity,prefRefresh,prefMotion,prefTheme].forEach(control=>control&&control.addEventListener('change',()=>{
       preferences.defaultExchange=prefExchange.value;preferences.accent=prefAccent.value;preferences.density=prefDensity.value;preferences.theme=prefTheme?prefTheme.value:'dark';preferences.refreshHours=1;preferences.reducedMotion=prefMotion.checked;
-      applyPreferences();savePreferences();scheduleSnapshotChecks();selectedMarketExchange=preferences.defaultExchange;$('marketDataExchange').value=selectedMarketExchange;renderCompanies();renderTopMovers();renderWatchlist();showToast(currentUser&&currentUser.isGuest?'Guest settings apply only until you leave.':'Dashboard preferences saved to your account.');
+      applyPreferences();savePreferences();scheduleSnapshotChecks();selectedMarketExchange=preferences.defaultExchange;$('marketDataExchange').value=selectedMarketExchange;renderCompanies();renderTopMovers();renderWatchlist();showToast('Dashboard preferences updated. '+accountPersistenceNotice());
     }));
     const extraPrefs=[...document.querySelectorAll('.extra-pref')];
     function syncExtraPrefs(){extraPrefs.forEach(el=>{const v=preferences[el.dataset.pref];if(el.type==='checkbox')el.checked=!!v;else if(v!==undefined)el.value=String(v);});}
     syncExtraPrefs();
-    extraPrefs.forEach(el=>el.addEventListener('change',()=>{preferences[el.dataset.pref]=el.type==='checkbox'?el.checked:el.value;applyPreferences();savePreferences();showToast(currentUser&&currentUser.isGuest?'Guest setting applies only for this session.':'Setting saved to your account.');}));
+    extraPrefs.forEach(el=>el.addEventListener('change',()=>{preferences[el.dataset.pref]=el.type==='checkbox'?el.checked:el.value;applyPreferences();savePreferences();showToast('Setting updated. '+accountPersistenceNotice());}));
     $('exportFinSimData').addEventListener('click',()=>{const data={exportedAt:new Date().toISOString(),accountData,preferences};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='finsim-india-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Data export downloaded.');});
     $('clearFinSimData').addEventListener('click',async()=>{
       if(!confirm('Clear all saved FinSim data for this account? This cannot be undone.'))return;
@@ -2187,7 +2192,7 @@
       loadPortfolioPerformance({force:true,silent:true});
       showToast(currentUser&&currentUser.isGuest?'Guest session data cleared.':'Your FinSim account data was cleared.');
     });
-    $('resetPreferences').addEventListener('click',()=>{preferences={...DEFAULT_PREFERENCES};applyPreferences();savePreferences();syncPreferenceControls();syncExtraPrefs();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast(currentUser&&currentUser.isGuest?'Guest settings reset for this session.':'Account preferences reset and saved.');});
+    $('resetPreferences').addEventListener('click',()=>{preferences={...DEFAULT_PREFERENCES};applyPreferences();savePreferences();syncPreferenceControls();syncExtraPrefs();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast('Preferences reset. '+accountPersistenceNotice());});
 
     $('refreshMoversBtn').addEventListener('click', () => $('marketCsvFile').click());
 
