@@ -4,14 +4,34 @@ FinSim India is an educational NSE/BSE market dashboard and personal portfolio t
 
 ## Current quote-data behaviour
 
-- The public website displays only quote records supplied by an authorised snapshot or imported from eligible historical CSV files.
+- The public snapshot loader reads `data/market-quotes.json`. The current repository snapshot is disabled with `status=awaiting_authorization` and contains zero quotes.
 - The automatic public snapshot workflow is designed for historical exchange data at least **31 calendar days old**. It is not a real-time or intraday feed.
-- The snapshot builder collects NSE and BSE cash-equity records from their exchange bhavcopies and adds all available NSE historical index-report rows (including NIFTY 50) and the BSE SENSEX benchmark record.
-- NSE symbols and BSE scrip codes are kept exchange-specific. The browser expands its searchable company directory from the verified snapshot.
-- Derivatives, bonds, ETFs, commodities and every exchange index are not claimed to be included by this cash-equity workflow.
-- No prices are fabricated when a data source is missing.
+- The snapshot builder collects NSE and BSE cash-equity records from their exchange bhavcopies and adds available NSE historical index-report rows (including NIFTY 50) and the BSE SENSEX benchmark record.
+- The browser also retains an explicitly unofficial Yahoo Finance fallback from an earlier build. It is not a licensed public redistribution feed, is not a WebSocket stream, and must not be described as guaranteed real-time.
+- The portfolio performance history currently uses daily historical price series; it is not a continuously streaming intraday portfolio chart.
+- NSE symbols and BSE scrip codes are kept exchange-specific. No prices are fabricated when a source is missing.
 
-## Enable the public snapshot workflow
+## Review of the community API link
+
+The API at [0xramm/Indian-Stock-Market-API](https://github.com/0xramm/Indian-Stock-Market-API) is **not connected to the public FinSim site**.
+
+Its current documented routes provide stock search, symbol lists, and latest REST quote snapshots (`/stock` and `/stock/list`). The current router does not expose a WebSocket/SSE stream or a historical OHLC/candlestick endpoint. It therefore cannot, by itself, deliver continuously updating charts or full intraday portfolio history.
+
+The project says it obtains data through Yahoo Finance. Yahoo's own [market-data coverage and provider notice](https://help.yahoo.com/kb/SLN2310.html) says Yahoo Finance information must not be redistributed. That page lists India NSE (.NS) as real-time and BSE (.BO) as 15-minute delayed. A code repository's stated software licence does not grant rights to redistribute the market data returned by its upstream provider.
+
+For these reasons, this community API is not an appropriate production source for a public website unless the necessary written data-display and redistribution rights are independently confirmed. See [MARKET_DATA_API_SETUP.md](MARKET_DATA_API_SETUP.md) for the technical review.
+
+## What a genuinely live build requires
+
+1. A provider agreement that explicitly permits public display/redistribution on FinSim India for the exchanges and instruments shown.
+2. A private backend that keeps provider credentials off the public HTML and JavaScript.
+3. A streaming endpoint (WebSocket or SSE) for quote updates and a historical OHLCV endpoint for chart candles.
+4. Exchange-specific symbols, provider timestamps, and clear `live`, `delayed`, or `historical` status for each quote.
+5. Portfolio valuation recalculated from incoming authorised quotes, with per-user holdings and transaction history kept separate.
+
+GitHub Pages is static hosting; it does not run a persistent streaming backend.
+
+## Enable the public historical snapshot workflow
 
 The workflow remains disabled until the repository owner has confirmed that the applicable exchange/data-provider terms and written public-display permissions cover this website and its educational use.
 
@@ -21,7 +41,7 @@ The workflow remains disabled until the repository owner has confirmed that the 
 4. Add the repository variable `FINSIM_MARKET_DATA_AUTHORIZED` with value `true` only after the rights are confirmed.
 5. Run **Actions → Update 31+ day delayed market data** once to test the pipeline.
 
-The workflow publishes `data/market-quotes.json` to GitHub Pages after the NSE and BSE cash-equity row-count thresholds and index checks pass. The site refreshes that archive on a configurable browser interval while open. GitHub Pages does not run a continuous backend process.
+The workflow publishes `data/market-quotes.json` to GitHub Pages after the NSE and BSE cash-equity row-count thresholds and index checks pass. The site refreshes that archive on a configurable browser interval while open. This is a delayed historical snapshot, not a live backend.
 
 ## Dashboard settings
 
