@@ -478,7 +478,7 @@
       <div class="auth-card">
         <div class="eyebrow" style="margin-bottom:10px">WELCOME TO FINSIM INDIA</div>
         <h2 id="authTitle">Sign in or continue as guest</h2>
-        <p class="auth-lead" id="authLead">Sign in with Google or GitHub, or continue as a guest. Guest data is saved only in this browser.</p>
+        <p class="auth-lead" id="authLead">Sign in with Google or GitHub to save your FinSim data to your account and access it on other devices. Guest sessions are temporary and are not saved.</p>
         <div class="auth-divider">SIGN IN WITH</div>
         <button class="social-btn" type="button" id="googleBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" transform="translate(3 4) scale(.88)"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.75 7.18l7.73 6C44.43 38.06 46.98 31.88 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.2a24 24 0 0 0 0 21.58l7.98-6.2z" transform="translate(2 1) scale(.92)"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.9 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.2C6.51 43.62 14.62 48 24 48z" transform="translate(3 0) scale(.88)"/></svg>Continue with Google</button>
         <button class="social-btn" type="button" id="githubBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.04c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 .1.76 2.13 3.2 1.51.1-.73.4-1.23.72-1.51-2.48-.28-5.09-1.24-5.09-5.53 0-1.22.44-2.22 1.16-3-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.24-5.11 5.52.4.35.76 1.03.76 2.08V22c0 .29.2.64.77.53A11.1 11.1 0 0 0 12 .9Z"/></svg>Continue with GitHub</button>
@@ -652,7 +652,7 @@
         <div class="settings-grid">
           <div class="panel settings-section" id="setting-account"><div class="panel-head"><h3>Account</h3><span class="tag">LOCAL OR FIREBASE</span></div><div class="setting-row"><div><strong>Signed-in email</strong><small id="settingsEmail">—</small></div></div><div class="setting-row"><div><strong>Account ID</strong><small id="settingsUid">—</small></div></div><div class="setting-row"><div><strong>Authentication</strong><small id="settingsProvider">—</small></div></div><div class="setting-row"><div><strong>Sign out</strong><small>End your current session on this browser.</small></div><button class="btn btn-danger" id="settingsSignOut" type="button">Sign out</button></div></div>
           <div class="panel"><div class="panel-head"><h3>Market data status</h3><span class="tag">DATA POLICY</span></div><div class="setting-row"><div><strong>Public historical quote feed</strong><small id="settingsFeedStatus">Checking the repository snapshot status…</small></div><span class="tag">30+ DAY HISTORICAL</span></div><div class="setting-row"><div><strong>Exchange coverage</strong><small>NSE and BSE cash equities included only when present in the validated snapshot. Derivatives, bonds and ETFs are not assumed to be included.</small></div><span class="tag">CASH EQUITY</span></div><div class="setting-row"><div><strong>Real-time streaming</strong><small id="settingsLiveStatus">Not connected. This GitHub Pages build has no licensed live-data provider or secure streaming backend configured.</small></div><span class="tag">NOT LIVE</span></div><div class="setting-row"><div><strong>Check historical snapshot</strong><small>Fetch the latest eligible 30+ day delayed snapshot published in the repository.</small></div><button class="btn" id="settingsRefreshSnapshot" type="button">Check now</button></div><div class="setting-row"><div><strong>Data storage</strong><small>Watchlist, portfolio records and preferences are stored locally in this browser; cloud sync is not configured.</small></div><span class="tag">LOCAL</span></div></div>
-          <div class="panel settings-section" id="setting-appearance"><div class="panel-head"><h3>Appearance</h3><span class="tag">SAVED ON THIS DEVICE</span></div>
+          <div class="panel settings-section" id="setting-appearance"><div class="panel-head"><h3>Appearance</h3><span class="tag">ACCOUNT SYNC WHEN SIGNED IN</span></div>
             <div class="setting-row"><div><strong>Colour mode</strong><small>Switch between light and dark appearance.</small></div><select class="select preference-control" id="prefTheme"><option value="dark">Dark mode</option><option value="light">Light mode</option></select></div>
             <div class="setting-row"><div><strong>Accent colour</strong><small>Choose a restrained dashboard highlight.</small></div><select class="select preference-control" id="prefAccent"><option value="teal">Teal</option><option value="blue">Ocean blue</option><option value="green">Emerald</option></select></div>
             <div class="setting-row"><div><strong>Layout density</strong><small>Choose more room or more rows on screen.</small></div><select class="select preference-control" id="prefDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
@@ -684,7 +684,7 @@
           </div>
           <div class="panel settings-section" id="setting-privacy"><div class="panel-head"><h3>Privacy and data</h3><span class="tag">THIS BROWSER</span></div>
             <div class="setting-row"><div><strong>Export FinSim data</strong><small>Download your local watchlist, portfolio records and preferences.</small></div><button class="btn" id="exportFinSimData" type="button">Export JSON</button></div>
-            <div class="setting-row"><div><strong>Clear this browser's FinSim data</strong><small>Removes the current workspace data and preferences from this browser.</small></div><button class="btn btn-danger" id="clearFinSimData" type="button">Clear local data</button></div>
+            <div class="setting-row"><div><strong>Clear FinSim account data</strong><small>Permanently removes your saved account data from Cloud Firestore. Guest session data is discarded when you leave.</small></div><button class="btn btn-danger" id="clearFinSimData" type="button">Clear account data</button></div>
           </div>
           <div class="panel settings-section" id="setting-accessibility"><div class="panel-head"><h3>Accessibility</h3><span class="tag">SAVED ON THIS DEVICE</span></div>
             <div class="setting-row"><div><strong>Reduce motion</strong><small>Reduce supported animations and transitions.</small></div><input class="extra-pref" data-pref="reducedMotion" type="checkbox"></div>
@@ -866,18 +866,33 @@
 
     const $ = id => document.getElementById(id);
     let auth = null;
+    let db = null;
     let currentUser = null;
     let accountData = {watchlist:[],transactions:[],prices:{},marketQuotes:{},marketDataMeta:{}};
+    let accountDataReady = false;
+    let cloudAccountWritable = false;
+    let accountLoadToken = 0;
+    let cloudSaveTimer = null;
+    let cloudSavePromise = null;
+    let cloudSaveQueued = false;
+    let cloudSaveUid = '';
+    let lastCloudPayload = '';
+    let legacyAccountStorageKey = null;
+    let cloudSaveFailureNotified = false;
     let toastTimer;
     const quoteCache = new Map();
     const marketDisplayMode = 'official';
     let selectedMarketExchange = 'NSE';
-    const preferencesKey='finsim_india_preferences_v1';
-    let preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:1,reducedMotion:false,defaultExchange:'NSE',chartType:'line',chartRange:'1W',priceAlerts:false,watchlistAlerts:false,portfolioAlerts:false,watchlistSort:'added',portfolioDisplay:'market',fontScale:'normal',highContrast:false,defaultPage:'home'};
-    try{preferences={...preferences,...JSON.parse(localStorage.getItem(preferencesKey)||'{}')};}catch(_){}
-    function savePreferences(){try{localStorage.setItem(preferencesKey,JSON.stringify(preferences));}catch(_){showToast('Could not save preferences in this browser.');}}
+    const DEFAULT_PREFERENCES={density:'comfortable',accent:'teal',theme:'dark',refreshHours:1,reducedMotion:false,defaultExchange:'NSE',chartType:'line',chartRange:'1W',priceAlerts:false,watchlistAlerts:false,portfolioAlerts:false,watchlistSort:'added',portfolioDisplay:'market',fontScale:'normal',highContrast:false,defaultPage:'home'};
+    let preferences={...DEFAULT_PREFERENCES};
+    function savePreferences(){saveUserData();}
     function applyPreferences(){document.documentElement.dataset.density=preferences.density;document.documentElement.dataset.accent=preferences.accent;document.documentElement.dataset.reduceMotion=String(!!preferences.reducedMotion);document.documentElement.dataset.theme=preferences.theme==='light'?'light':'dark';document.documentElement.dataset.fontScale=['normal','large','xlarge'].includes(preferences.fontScale)?preferences.fontScale:'normal';document.documentElement.dataset.highContrast=String(!!preferences.highContrast);selectedMarketExchange=preferences.defaultExchange==='BSE'?'BSE':'NSE';}
-    applyPreferences();
+    // Remove legacy guest/global preference persistence from earlier builds.
+    try{
+      localStorage.removeItem('finsim_india_guest_uid');
+      localStorage.removeItem('finsim_india_preferences_v1');
+      for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith('finsim_india_account_guest_'))localStorage.removeItem(key);}
+    }catch(_){}
     let quoteFetchRunning = false;
     let quoteLastUpdated = null;
     let moversDirection = 'gainers';
@@ -909,62 +924,109 @@
       };
       return map[error.code] || ((error.code ? error.code + ': ' : '') + (error.message || 'Something went wrong. Please try again.'));
     }
-    function loadUserData(user) {
-      const key = `finsim_india_account_${user.uid}`;
-      try {
-        const raw = JSON.parse(localStorage.getItem(key) || '{}');
-        accountData = {
-          watchlist:Array.isArray(raw.watchlist) ? raw.watchlist.filter(s => companies.some(c => c.symbol === s)) : [],
-          // Legacy virtual trades/holdings are deliberately not imported as real investments.
-          transactions:Array.isArray(raw.realTransactions) ? raw.realTransactions : [],
-          prices:raw.realPrices && typeof raw.realPrices === 'object' ? raw.realPrices : {},
-          marketQuotes:raw.marketQuotes && typeof raw.marketQuotes === 'object' ? raw.marketQuotes : {},
-          marketDataMeta:raw.marketDataMeta && typeof raw.marketDataMeta === 'object' ? raw.marketDataMeta : {}
-        };
-        quoteCache.clear();
-        Object.entries(accountData.marketQuotes).forEach(([key,quote]) => {
-          if (quote && Number.isFinite(Number(quote.price)) && Number(quote.price) > 0) quoteCache.set(key,quote);
-        });
-        saveUserData();
-      } catch (_) { accountData = {watchlist:[],transactions:[],prices:{},marketQuotes:{},marketDataMeta:{}}; quoteCache.clear(); saveUserData(); }
+    function emptyAccountData(){return {watchlist:[],transactions:[],prices:{},marketQuotes:{},marketDataMeta:{}};}
+    function applyStoredAccountData(raw){
+      raw=raw&&typeof raw==='object'?raw:{};
+      accountData={
+        watchlist:Array.isArray(raw.watchlist)?raw.watchlist.filter(s=>typeof s==='string'&&companies.some(c=>c.symbol===s)):[],
+        // Legacy virtual trades/holdings are deliberately not imported as real investments.
+        transactions:Array.isArray(raw.transactions)?raw.transactions:(Array.isArray(raw.realTransactions)?raw.realTransactions:[]),
+        prices:raw.manualPrices&&typeof raw.manualPrices==='object'?raw.manualPrices:(raw.realPrices&&typeof raw.realPrices==='object'?raw.realPrices:{}),
+        marketQuotes:{},
+        marketDataMeta:raw.marketDataMeta&&typeof raw.marketDataMeta==='object'?raw.marketDataMeta:{}
+      };
     }
-    function saveUserData() {
-      if (!currentUser) return;
-      try { accountData.marketQuotes = Object.fromEntries(quoteCache.entries()); localStorage.setItem(`finsim_india_account_${currentUser.uid}`, JSON.stringify({watchlist:accountData.watchlist,realTransactions:accountData.transactions,realPrices:accountData.prices,marketQuotes:accountData.marketQuotes,marketDataMeta:accountData.marketDataMeta})); }
-      catch (_) { showToast('Browser storage is unavailable.'); }
+    function cloudAccountPayload(){
+      return {schemaVersion:1,watchlist:accountData.watchlist,transactions:accountData.transactions,
+        manualPrices:accountData.prices,marketDataMeta:accountData.marketDataMeta,preferences:{...preferences}};
     }
-    function getGuestUser() {
-      let uid = '';
-      try { uid = localStorage.getItem('finsim_india_guest_uid') || ''; } catch (_) {}
-      if (!uid) {
-        uid = 'guest_' + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-        try { localStorage.setItem('finsim_india_guest_uid', uid); } catch (_) {}
+    async function flushCloudSave(){
+      if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
+      if(!currentUser||currentUser.isGuest||!db||!cloudAccountWritable||!accountDataReady)return;
+      if(cloudSavePromise){cloudSaveQueued=true;return cloudSavePromise;}
+      const user=currentUser,payload=cloudAccountPayload(),signature=JSON.stringify(payload);
+      if(user.uid!==cloudSaveUid){cloudSaveUid=user.uid;lastCloudPayload='';}
+      if(signature===lastCloudPayload)return;
+      const legacyKey=legacyAccountStorageKey;
+      cloudSavePromise=db.collection('users').doc(user.uid).set({...payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      try{
+        await cloudSavePromise;lastCloudPayload=signature;cloudSaveFailureNotified=false;
+        if(legacyKey&&legacyKey===`finsim_india_account_${user.uid}`){try{localStorage.removeItem(legacyKey);}catch(_){}legacyAccountStorageKey=null;}
+      }catch(error){
+        console.error('FinSim cloud save failed:',error);
+        if(!cloudSaveFailureNotified){showToast('Account save failed. Check Firestore setup and your connection.');cloudSaveFailureNotified=true;}
+      }finally{cloudSavePromise=null;}
+      if(cloudSaveQueued){cloudSaveQueued=false;return flushCloudSave();}
+    }
+    function saveUserData(){
+      if(!currentUser||currentUser.isGuest||!db||!cloudAccountWritable||!accountDataReady)return;
+      if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
+      cloudSaveTimer=setTimeout(()=>{flushCloudSave();},350);
+    }
+    async function loadUserData(user){
+      const token=++accountLoadToken;
+      accountDataReady=false;cloudAccountWritable=false;quoteCache.clear();
+      accountData=emptyAccountData();preferences={...DEFAULT_PREFERENCES};
+      cloudSaveUid=user.uid;lastCloudPayload='';cloudSaveQueued=false;
+      if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
+      if(user.isGuest){
+        legacyAccountStorageKey=null;accountDataReady=true;applyPreferences();
+        if(typeof syncPreferenceControls==='function')syncPreferenceControls();
+        if(typeof syncExtraPrefs==='function')syncExtraPrefs();
+        return;
       }
-      return {uid, isGuest:true, displayName:'Guest workspace', email:null, providerData:[]};
+      const legacyKey=`finsim_india_account_${user.uid}`;let legacyRaw=null;
+      try{legacyRaw=JSON.parse(localStorage.getItem(legacyKey)||'null');if(legacyRaw)legacyAccountStorageKey=legacyKey;}catch(_){}
+      if(!db){
+        if(legacyRaw)applyStoredAccountData(legacyRaw);
+        accountDataReady=true;applyPreferences();
+        if(typeof syncPreferenceControls==='function')syncPreferenceControls();
+        if(typeof syncExtraPrefs==='function')syncExtraPrefs();
+        showToast('Cloud storage is not available. Enable Cloud Firestore to save data to your account.');
+        return;
+      }
+      try{
+        const snapshot=await db.collection('users').doc(user.uid).get();
+        if(token!==accountLoadToken||!currentUser||currentUser.uid!==user.uid)return;
+        if(snapshot.exists){
+          const saved=snapshot.data()||{};applyStoredAccountData(saved);
+          preferences={...DEFAULT_PREFERENCES,...(saved.preferences&&typeof saved.preferences==='object'?saved.preferences:{})};
+          legacyAccountStorageKey=null;lastCloudPayload=JSON.stringify(cloudAccountPayload());
+        }else{
+          if(legacyRaw)applyStoredAccountData(legacyRaw);
+          cloudAccountWritable=true;lastCloudPayload='';
+        }
+        accountDataReady=true;cloudAccountWritable=true;applyPreferences();
+        if(typeof syncPreferenceControls==='function')syncPreferenceControls();
+        if(typeof syncExtraPrefs==='function')syncExtraPrefs();
+        if(!snapshot.exists)saveUserData();
+      }catch(error){
+        if(token!==accountLoadToken)return;
+        if(legacyRaw)applyStoredAccountData(legacyRaw);
+        accountDataReady=true;cloudAccountWritable=false;applyPreferences();
+        if(typeof syncPreferenceControls==='function')syncPreferenceControls();
+        if(typeof syncExtraPrefs==='function')syncExtraPrefs();
+        console.error('FinSim account data load failed:',error);
+        showToast('Could not load your cloud data. Your account data was not overwritten.');
+      }
     }
-    function showApp(user) {
-      currentUser = user;
-      loadUserData(user);
-      $('authScreen').classList.remove('auth-modal-active');
-      $('authScreen').classList.add('hidden');
-      $('appShell').classList.remove('hidden');
-      const email = user.isGuest ? 'Guest workspace · saved on this device' : (user.email || user.displayName || 'FinSim India user');
-      $('userEmail').textContent = email;
-      $('userAvatar').textContent = (email[0] || 'F').toUpperCase();
-      $('settingsEmail').textContent = user.isGuest ? 'Not signed in — saved only in this browser' : (user.email || 'Not provided by provider');
-      $('settingsUid').textContent = user.isGuest ? 'Local browser workspace' : user.uid;
-      $('settingsProvider').textContent = user.isGuest ? 'Local storage (no account sync)' : ((user.providerData || []).map(p => p.providerId).join(', ') || 'Firebase');
-      $('signOutBtn').classList.toggle('hidden', !!user.isGuest);
-      $('settingsSignOut').classList.toggle('hidden', !!user.isGuest);
+    function getGuestUser(){
+      const uid='guest_'+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+      return {uid,isGuest:true,displayName:'Guest workspace',email:null,providerData:[]};
+    }
+    async function showApp(user){
+      currentUser=user;$('authScreen').classList.remove('auth-modal-active');$('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
+      const email=user.isGuest?'Guest workspace · temporary session':(user.email||user.displayName||'FinSim India user');
+      $('userEmail').textContent=email;$('userAvatar').textContent=(email[0]||'F').toUpperCase();
+      $('settingsEmail').textContent=user.isGuest?'Not signed in — guest data is temporary':(user.email||'Not provided by provider');
+      $('settingsUid').textContent=user.isGuest?'Temporary guest session':user.uid;
+      $('settingsProvider').textContent=user.isGuest?'Session only — nothing is saved':((user.providerData||[]).map(p=>p.providerId).join(', ')||'Firebase account');
+      $('signOutBtn').classList.toggle('hidden',!!user.isGuest);$('settingsSignOut').classList.toggle('hidden',!!user.isGuest);
+      await loadUserData(user);
+      if(!currentUser||currentUser.uid!==user.uid)return;
       navigate(['home','markets','movers','watchlist','portfolio','settings'].includes(preferences.defaultPage)?preferences.defaultPage:'home');
-      renderCompanies();
-      renderWatchlist();
-      renderPortfolio();
-      updateWalletDisplays();
-      refreshQuotes({silent:true});
-      loadDelayedMarketQuotes({silent:true});
-      loadLegacyYahooQuotes({silent:true});
-      loadPortfolioPerformance({silent:true});
+      renderCompanies();renderWatchlist();renderPortfolio();updateWalletDisplays();refreshQuotes({silent:true});
+      loadDelayedMarketQuotes({silent:true});loadLegacyYahooQuotes({silent:true});loadPortfolioPerformance({silent:true});
     }
     function showAuth() {
       // Do not interrupt a guest who has already chosen the local workspace.
@@ -2050,10 +2112,10 @@
         $('githubBtn').disabled = false;
       }
     });
-    async function signOut() {
-      if (!auth) return;
-      try { await auth.signOut(); showToast('Signed out successfully.'); }
-      catch (error) { showToast(readableAuthError(error)); }
+    async function signOut(){
+      if(!auth)return;
+      try{await flushCloudSave();await auth.signOut();showToast('Signed out successfully.');}
+      catch(error){showToast(readableAuthError(error));}
     }
     $('signOutBtn').addEventListener('click', signOut);
     $('settingsSignOut').addEventListener('click', signOut);
@@ -2103,15 +2165,29 @@
     syncPreferenceControls();
     [prefExchange,prefAccent,prefDensity,prefRefresh,prefMotion,prefTheme].forEach(control=>control&&control.addEventListener('change',()=>{
       preferences.defaultExchange=prefExchange.value;preferences.accent=prefAccent.value;preferences.density=prefDensity.value;preferences.theme=prefTheme?prefTheme.value:'dark';preferences.refreshHours=1;preferences.reducedMotion=prefMotion.checked;
-      applyPreferences();savePreferences();scheduleSnapshotChecks();selectedMarketExchange=preferences.defaultExchange;$('marketDataExchange').value=selectedMarketExchange;renderCompanies();renderTopMovers();renderWatchlist();showToast('Dashboard preferences saved.');
+      applyPreferences();savePreferences();scheduleSnapshotChecks();selectedMarketExchange=preferences.defaultExchange;$('marketDataExchange').value=selectedMarketExchange;renderCompanies();renderTopMovers();renderWatchlist();showToast(currentUser&&currentUser.isGuest?'Guest settings apply only until you leave.':'Dashboard preferences saved to your account.');
     }));
     const extraPrefs=[...document.querySelectorAll('.extra-pref')];
     function syncExtraPrefs(){extraPrefs.forEach(el=>{const v=preferences[el.dataset.pref];if(el.type==='checkbox')el.checked=!!v;else if(v!==undefined)el.value=String(v);});}
     syncExtraPrefs();
-    extraPrefs.forEach(el=>el.addEventListener('change',()=>{preferences[el.dataset.pref]=el.type==='checkbox'?el.checked:el.value;applyPreferences();savePreferences();showToast('Setting saved on this device.');}));
+    extraPrefs.forEach(el=>el.addEventListener('change',()=>{preferences[el.dataset.pref]=el.type==='checkbox'?el.checked:el.value;applyPreferences();savePreferences();showToast(currentUser&&currentUser.isGuest?'Guest setting applies only for this session.':'Setting saved to your account.');}));
     $('exportFinSimData').addEventListener('click',()=>{const data={exportedAt:new Date().toISOString(),accountData,preferences};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='finsim-india-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Data export downloaded.');});
-    $('clearFinSimData').addEventListener('click',()=>{if(!confirm('Clear this FinSim browser workspace? This cannot be undone.'))return;try{if(currentUser)localStorage.removeItem('finsim_india_account_'+currentUser.uid);localStorage.removeItem(preferencesKey);}catch(_){}location.reload();});
-    $('resetPreferences').addEventListener('click',()=>{preferences={density:'comfortable',accent:'teal',theme:'dark',refreshHours:1,reducedMotion:false,defaultExchange:'NSE',chartType:'line',chartRange:'1W',priceAlerts:false,watchlistAlerts:false,portfolioAlerts:false,watchlistSort:'added',portfolioDisplay:'market',fontScale:'normal',highContrast:false,defaultPage:'home'};applyPreferences();savePreferences();syncPreferenceControls();syncExtraPrefs();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast('All preferences reset to defaults.');});
+    $('clearFinSimData').addEventListener('click',async()=>{
+      if(!confirm('Clear all saved FinSim data for this account? This cannot be undone.'))return;
+      if(currentUser&&!currentUser.isGuest){
+        if(!db||!cloudAccountWritable){showToast('Cloud storage is unavailable. Your account data was not cleared.');return;}
+        try{await db.collection('users').doc(currentUser.uid).delete();}
+        catch(error){showToast('Could not clear account data: '+(error.message||'Firestore error'));return;}
+      }
+      if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
+      accountLoadToken++;accountData=emptyAccountData();quoteCache.clear();preferences={...DEFAULT_PREFERENCES};
+      lastCloudPayload='';cloudSaveUid=currentUser?currentUser.uid:'';cloudAccountWritable=!!(currentUser&&!currentUser.isGuest&&db);accountDataReady=true;
+      applyPreferences();syncPreferenceControls();syncExtraPrefs();scheduleSnapshotChecks();
+      $('marketDataExchange').value='NSE';renderCompanies();renderWatchlist();renderPortfolio();updateWalletDisplays();
+      loadPortfolioPerformance({force:true,silent:true});
+      showToast(currentUser&&currentUser.isGuest?'Guest session data cleared.':'Your FinSim account data was cleared.');
+    });
+    $('resetPreferences').addEventListener('click',()=>{preferences={...DEFAULT_PREFERENCES};applyPreferences();savePreferences();syncPreferenceControls();syncExtraPrefs();scheduleSnapshotChecks();$('marketDataExchange').value='NSE';renderCompanies();renderTopMovers();renderWatchlist();showToast(currentUser&&currentUser.isGuest?'Guest settings reset for this session.':'Account preferences reset and saved.');});
 
     $('refreshMoversBtn').addEventListener('click', () => $('marketCsvFile').click());
 
@@ -2155,9 +2231,9 @@
       // The previous file requested 13.2.0. Use the compat CDN version currently
       // listed in Firebase's web SDK documentation, with package-CDN fallbacks.
       const mirrors = [
-        { name: 'Official Firebase CDN 12.19.0', base: 'https://www.gstatic.com/firebasejs/12.19.0/', app: 'firebase-app-compat.js', auth: 'firebase-auth-compat.js' },
-        { name: 'UNPKG fallback 12.19.0', base: 'https://unpkg.com/firebase@12.19.0/', app: 'firebase-app-compat.js', auth: 'firebase-auth-compat.js' },
-        { name: 'jsDelivr fallback 12.19.0', base: 'https://cdn.jsdelivr.net/npm/firebase@12.19.0/', app: 'firebase-app-compat.js', auth: 'firebase-auth-compat.js' }
+        { name: 'Official Firebase CDN 12.19.0', base: 'https://www.gstatic.com/firebasejs/12.19.0/', app: 'firebase-app-compat.js', auth: 'firebase-auth-compat.js', firestore:'firebase-firestore-compat.js' },
+        { name: 'UNPKG fallback 12.19.0', base: 'https://unpkg.com/firebase@12.19.0/', app: 'firebase-app-compat.js', auth: 'firebase-auth-compat.js', firestore:'firebase-firestore-compat.js' },
+        { name: 'jsDelivr fallback 12.19.0', base: 'https://cdn.jsdelivr.net/npm/firebase@12.19.0/', app: 'firebase-app-compat.js', auth: 'firebase-auth-compat.js', firestore:'firebase-firestore-compat.js' }
       ];
       const failures = [];
       for (const mirror of mirrors) {
@@ -2168,6 +2244,13 @@
           await loadSdkScript(mirror.base + mirror.auth,
             () => !!(window.firebase && typeof window.firebase.auth === 'function'),
             'Firebase Authentication SDK');
+          try{
+            await loadSdkScript(mirror.base + mirror.firestore,
+              () => !!(window.firebase && typeof window.firebase.firestore === 'function'),
+              'Firebase Firestore SDK');
+          }catch(storageError){
+            console.warn('Firebase Authentication is available, but Firestore could not be loaded:',storageError);
+          }
           return mirror.name;
         } catch (error) {
           failures.push(mirror.name + ': ' + error.message);
@@ -2191,6 +2274,8 @@
         const source = await loadFirebaseSdk();
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         auth = firebase.auth();
+        db = typeof firebase.firestore==='function' ? firebase.firestore() : null;
+        if(db)db.settings({ignoreUndefinedProperties:true});
         await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
         // Resolve a pending mobile OAuth redirect before enabling the sign-in buttons.
         try {
@@ -2205,7 +2290,11 @@
           }
         }
         auth.onAuthStateChanged(user => {
-          if (user) showApp(user); else showAuth();
+          if(user){showApp(user);}
+          else{
+            accountLoadToken++;currentUser=null;accountDataReady=false;cloudAccountWritable=false;
+            accountData=emptyAccountData();quoteCache.clear();preferences={...DEFAULT_PREFERENCES};applyPreferences();showAuth();
+          }
         }, error => setAuthMessage(readableAuthError(error), 'error'));
         $('googleBtn').disabled = false;
         $('githubBtn').disabled = false;
