@@ -650,8 +650,8 @@
         </div>
         <p class="settings-hint">All ten settings categories are listed below. Select a shortcut to jump directly to a section.</p>
         <div class="settings-grid">
-          <div class="panel settings-section" id="setting-account"><div class="panel-head"><h3>Account</h3><span class="tag">LOCAL OR FIREBASE</span></div><div class="setting-row"><div><strong>Signed-in email</strong><small id="settingsEmail">—</small></div></div><div class="setting-row"><div><strong>Account ID</strong><small id="settingsUid">—</small></div></div><div class="setting-row"><div><strong>Authentication</strong><small id="settingsProvider">—</small></div></div><div class="setting-row"><div><strong>Sign out</strong><small>End your current session on this browser.</small></div><button class="btn btn-danger" id="settingsSignOut" type="button">Sign out</button></div></div>
-          <div class="panel"><div class="panel-head"><h3>Market data status</h3><span class="tag">DATA POLICY</span></div><div class="setting-row"><div><strong>Public historical quote feed</strong><small id="settingsFeedStatus">Checking the repository snapshot status…</small></div><span class="tag">30+ DAY HISTORICAL</span></div><div class="setting-row"><div><strong>Exchange coverage</strong><small>NSE and BSE cash equities included only when present in the validated snapshot. Derivatives, bonds and ETFs are not assumed to be included.</small></div><span class="tag">CASH EQUITY</span></div><div class="setting-row"><div><strong>Real-time streaming</strong><small id="settingsLiveStatus">Not connected. This GitHub Pages build has no licensed live-data provider or secure streaming backend configured.</small></div><span class="tag">NOT LIVE</span></div><div class="setting-row"><div><strong>Check historical snapshot</strong><small>Fetch the latest eligible 30+ day delayed snapshot published in the repository.</small></div><button class="btn" id="settingsRefreshSnapshot" type="button">Check now</button></div><div class="setting-row"><div><strong>Data storage</strong><small>Watchlist, portfolio records and preferences are stored locally in this browser; cloud sync is not configured.</small></div><span class="tag">LOCAL</span></div></div>
+          <div class="panel settings-section" id="setting-account"><div class="panel-head"><h3>Account</h3><span class="tag">PRIVATE CLOUD SYNC</span></div><div class="setting-row"><div><strong>Signed-in email</strong><small id="settingsEmail">—</small></div></div><div class="setting-row"><div><strong>Account ID</strong><small id="settingsUid">—</small></div></div><div class="setting-row"><div><strong>Authentication</strong><small id="settingsProvider">—</small></div></div><div class="setting-row"><div><strong>Google account backup</strong><small id="accountCloudStatus" role="status" aria-live="polite">Sign in with Google to sync your watchlist, portfolio and settings.</small></div><button class="btn btn-primary" id="saveAccountToCloud" type="button">Save now</button></div><div class="setting-row"><div><strong>Sign out</strong><small>Sync pending changes before ending this session.</small></div><button class="btn btn-danger" id="settingsSignOut" type="button">Sign out</button></div></div>
+          <div class="panel"><div class="panel-head"><h3>Market data status</h3><span class="tag">DATA POLICY</span></div><div class="setting-row"><div><strong>Public historical quote feed</strong><small id="settingsFeedStatus">Checking the repository snapshot status…</small></div><span class="tag">30+ DAY HISTORICAL</span></div><div class="setting-row"><div><strong>Exchange coverage</strong><small>NSE and BSE cash equities included only when present in the validated snapshot. Derivatives, bonds and ETFs are not assumed to be included.</small></div><span class="tag">CASH EQUITY</span></div><div class="setting-row"><div><strong>Real-time streaming</strong><small id="settingsLiveStatus">Not connected. This GitHub Pages build has no licensed live-data provider or secure streaming backend configured.</small></div><span class="tag">NOT LIVE</span></div><div class="setting-row"><div><strong>Check historical snapshot</strong><small>Fetch the latest eligible 30+ day delayed snapshot published in the repository.</small></div><button class="btn" id="settingsRefreshSnapshot" type="button">Check now</button></div><div class="setting-row"><div><strong>Personal data storage</strong><small>Your watchlist, completed portfolio transactions, manual price marks and dashboard preferences are saved in a private Firestore document tied to your signed-in account. Live market quotes are refreshed separately and are not stored as account data.</small></div><span class="tag">ACCOUNT CLOUD</span></div></div>
           <div class="panel settings-section" id="setting-appearance"><div class="panel-head"><h3>Appearance</h3><span class="tag">ACCOUNT SYNC WHEN SIGNED IN</span></div>
             <div class="setting-row"><div><strong>Colour mode</strong><small>Switch between light and dark appearance.</small></div><select class="select preference-control" id="prefTheme"><option value="dark">Dark mode</option><option value="light">Light mode</option></select></div>
             <div class="setting-row"><div><strong>Accent colour</strong><small>Choose a restrained dashboard highlight.</small></div><select class="select preference-control" id="prefAccent"><option value="teal">Teal</option><option value="blue">Ocean blue</option><option value="green">Emerald</option></select></div>
@@ -936,30 +936,54 @@
         marketDataMeta:raw.marketDataMeta&&typeof raw.marketDataMeta==='object'?raw.marketDataMeta:{}
       };
     }
+    function setAccountCloudStatus(message,kind=''){
+      const status=$('accountCloudStatus');
+      if(status){status.textContent=message;status.className='account-cloud-status'+(kind?' '+kind:'');}
+      const button=$('saveAccountToCloud');
+      if(button)button.disabled=!!(!currentUser||currentUser.isGuest||!db||!cloudAccountWritable||!accountDataReady);
+    }
     function cloudAccountPayload(){
       return {schemaVersion:1,watchlist:accountData.watchlist,transactions:accountData.transactions,
         manualPrices:accountData.prices,marketDataMeta:accountData.marketDataMeta,preferences:{...preferences}};
     }
     async function flushCloudSave(){
       if(cloudSaveTimer){clearTimeout(cloudSaveTimer);cloudSaveTimer=null;}
-      if(!currentUser||currentUser.isGuest||!db||!cloudAccountWritable||!accountDataReady)return;
-      if(cloudSavePromise){cloudSaveQueued=true;return cloudSavePromise;}
+      if(!currentUser||currentUser.isGuest||!db||!cloudAccountWritable||!accountDataReady)return false;
+      if(cloudSavePromise){
+        cloudSaveQueued=true;
+        try{await cloudSavePromise;}catch(_){}
+        return flushCloudSave();
+      }
       const user=currentUser,payload=cloudAccountPayload(),signature=JSON.stringify(payload);
       if(user.uid!==cloudSaveUid){cloudSaveUid=user.uid;lastCloudPayload='';}
-      if(signature===lastCloudPayload)return;
+      if(signature===lastCloudPayload){
+        setAccountCloudStatus('All changes are saved to your signed-in account.','success');
+        return true;
+      }
+      setAccountCloudStatus('Saving your FinSim data to your signed-in account…');
       const legacyKey=legacyAccountStorageKey;
       cloudSavePromise=db.collection('users').doc(user.uid).set({...payload,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      let saved=false;
       try{
-        await cloudSavePromise;lastCloudPayload=signature;cloudSaveFailureNotified=false;
+        await cloudSavePromise;
+        saved=true;lastCloudPayload=signature;cloudSaveFailureNotified=false;
         if(legacyKey&&legacyKey===`finsim_india_account_${user.uid}`){try{localStorage.removeItem(legacyKey);}catch(_){}legacyAccountStorageKey=null;}
+        if(currentUser&&currentUser.uid===user.uid)setAccountCloudStatus('Saved to '+(user.providerData||[]).some(p=>p.providerId==='google.com'?'your Google account':'your signed-in account')+' · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),'success');
       }catch(error){
         console.error('FinSim cloud save failed:',error);
+        if(currentUser&&currentUser.uid===user.uid)setAccountCloudStatus('Save failed. Firestore permissions or the network may be blocking cloud storage.','error');
         if(!cloudSaveFailureNotified){showToast('Account save failed. Check Firestore setup and your connection.');cloudSaveFailureNotified=true;}
       }finally{cloudSavePromise=null;}
-      if(cloudSaveQueued){cloudSaveQueued=false;return flushCloudSave();}
+      if(cloudSaveQueued){
+        cloudSaveQueued=false;
+        const queuedSaved=await flushCloudSave();
+        return saved&&queuedSaved;
+      }
+      return saved;
     }
     function saveUserData(){
       if(!currentUser||currentUser.isGuest||!db||!cloudAccountWritable||!accountDataReady)return;
+      setAccountCloudStatus('Changes made — syncing to your signed-in account…');
       if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
       cloudSaveTimer=setTimeout(()=>{flushCloudSave();},350);
     }
@@ -978,6 +1002,7 @@
         legacyAccountStorageKey=null;accountDataReady=true;applyPreferences();
         if(typeof syncPreferenceControls==='function')syncPreferenceControls();
         if(typeof syncExtraPrefs==='function')syncExtraPrefs();
+        setAccountCloudStatus('Guest mode is temporary. Sign in with Google to save data to your account.');
         return;
       }
       const legacyKey=`finsim_india_account_${user.uid}`;let legacyRaw=null;
@@ -987,6 +1012,7 @@
         accountDataReady=true;applyPreferences();
         if(typeof syncPreferenceControls==='function')syncPreferenceControls();
         if(typeof syncExtraPrefs==='function')syncExtraPrefs();
+        setAccountCloudStatus('Google sign-in is active, but Firestore did not load. Your changes will not sync until cloud storage is available.','error');
         showToast('Cloud storage is not available. Enable Cloud Firestore to save data to your account.');
         return;
       }
@@ -1004,6 +1030,8 @@
         accountDataReady=true;cloudAccountWritable=true;applyPreferences();
         if(typeof syncPreferenceControls==='function')syncPreferenceControls();
         if(typeof syncExtraPrefs==='function')syncExtraPrefs();
+        setAccountCloudStatus(snapshot.exists?'Loaded your saved data from your signed-in account.':'Your account cloud space is ready. Saving your FinSim data now…','success');
+        setAccountCloudStatus(snapshot.exists?'Your saved data is loaded and ready to sync.':'Your account cloud space is ready.');
         if(!snapshot.exists)saveUserData();
       }catch(error){
         if(token!==accountLoadToken)return;
@@ -1012,6 +1040,7 @@
         if(typeof syncPreferenceControls==='function')syncPreferenceControls();
         if(typeof syncExtraPrefs==='function')syncExtraPrefs();
         console.error('FinSim account data load failed:',error);
+        setAccountCloudStatus('Could not load your cloud data. Check Firestore setup and your connection.','error');
         showToast('Could not load your cloud data. Your account data was not overwritten.');
       }
     }
@@ -2119,11 +2148,30 @@
     });
     async function signOut(){
       if(!auth)return;
-      try{await flushCloudSave();await auth.signOut();showToast('Signed out successfully.');}
-      catch(error){showToast(readableAuthError(error));}
+      try{
+        if(currentUser&&!currentUser.isGuest&&db&&cloudAccountWritable){
+          const saved=await flushCloudSave();
+          if(!saved&&!confirm('The latest changes could not be confirmed as saved to your account. Sign out anyway?'))return;
+        }
+        await auth.signOut();showToast('Signed out successfully.');
+      }catch(error){showToast(readableAuthError(error));}
     }
     $('signOutBtn').addEventListener('click', signOut);
     $('settingsSignOut').addEventListener('click', signOut);
+    $('saveAccountToCloud').addEventListener('click',async()=>{
+      const button=$('saveAccountToCloud');
+      if(!currentUser||currentUser.isGuest){setAccountCloudStatus('Sign in with Google to save data to your account.');return;}
+      if(!db||!cloudAccountWritable||!accountDataReady){setAccountCloudStatus('Cloud storage is not ready. Check Firebase Firestore configuration.','error');return;}
+      button.disabled=true;button.textContent='Saving…';
+      try{
+        const saved=await flushCloudSave();
+        if(saved)showToast('FinSim data saved to your signed-in account.');
+        else showToast('FinSim could not confirm the cloud save. Check the account sync status.');
+      }finally{
+        button.textContent='Save now';
+        button.disabled=!!(!currentUser||currentUser.isGuest||!db||!cloudAccountWritable||!accountDataReady);
+      }
+    });
     $('menuBtn').addEventListener('click', () => $('sidebar').classList.toggle('open'));
     document.querySelectorAll('.nav button').forEach(button => button.addEventListener('click', () => navigate(button.dataset.page)));
     document.addEventListener('click', event => {
@@ -2335,6 +2383,8 @@
 
     $('retrySdkBtn').addEventListener('click', initializeFirebase);
     $('guestBtn').addEventListener('click', () => showApp(getGuestUser()));
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flushCloudSave();});
+    window.addEventListener('pagehide',()=>{void flushCloudSave();});
     initializeFirebase();
     // No background market polling: refreshes are based only on official historical CSVs imported by the user.
     // Register the PWA service worker when FinSim is served from GitHub Pages or another HTTPS host.
