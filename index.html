@@ -968,7 +968,7 @@
         await cloudSavePromise;
         saved=true;lastCloudPayload=signature;cloudSaveFailureNotified=false;
         if(legacyKey&&legacyKey===`finsim_india_account_${user.uid}`){try{localStorage.removeItem(legacyKey);}catch(_){}legacyAccountStorageKey=null;}
-        if(currentUser&&currentUser.uid===user.uid)setAccountCloudStatus('Saved to '+(user.providerData||[]).some(p=>p.providerId==='google.com'?'your Google account':'your signed-in account')+' · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),'success');
+        if(currentUser&&currentUser.uid===user.uid)setAccountCloudStatus('Saved to '+((user.providerData||[]).some(p=>p.providerId==='google.com')?'your Google account':'your signed-in account')+' · '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),'success');
       }catch(error){
         console.error('FinSim cloud save failed:',error);
         if(currentUser&&currentUser.uid===user.uid)setAccountCloudStatus('Save failed. Firestore permissions or the network may be blocking cloud storage.','error');
