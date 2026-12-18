@@ -461,6 +461,7 @@
     .quote-detail-info-grid small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}.quote-detail-info-grid strong{display:block;font-size:12px;overflow-wrap:anywhere}
     .clickable-data-row{cursor:pointer}.clickable-data-row:hover td{background:rgba(55,190,170,.075)}.clickable-data-row:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}
     @media(max-width:620px){.quote-detail-actions .btn{flex:1 1 auto}.quote-detail-info-grid{grid-template-columns:1fr}.quote-detail-tabs button{padding:8px 10px}}
+    .auth-screen.guest-signin-gate{position:fixed;inset:0;z-index:1200;min-height:100vh;max-height:100vh;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -484,6 +485,7 @@
         <button class="social-btn" type="button" id="githubBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.04c-3.1.68-3.75-1.32-3.75-1.32-.5-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 .1.76 2.13 3.2 1.51.1-.73.4-1.23.72-1.51-2.48-.28-5.09-1.24-5.09-5.53 0-1.22.44-2.22 1.16-3-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.24-5.11 5.52.4.35.76 1.03.76 2.08V22c0 .29.2.64.77.53A11.1 11.1 0 0 0 12 .9Z"/></svg>Continue with GitHub</button>
         <div class="auth-divider">OR</div>
         <button class="guest-btn" type="button" id="guestBtn">Continue as Guest</button>
+        <button class="text-btn hidden" type="button" id="backToGuestBtn" style="margin-top:8px">Back to guest workspace</button>
         <p class="auth-message" id="authMessage" role="status" aria-live="polite">Connecting to Firebase Authentication…</p>
         <button class="text-btn hidden" id="retrySdkBtn" type="button" style="margin-top:8px">Retry Firebase connection</button>
         <p class="auth-legal">FinSim India records investments you have already completed through your broker. It does not place, route or execute exchange orders.</p>
@@ -540,7 +542,7 @@
             <div class="portfolio-performance-legend"><span><i class="performance-dot value"></i> Portfolio value</span><span><i class="performance-dot invested"></i> Net invested</span></div>
             <p class="portfolio-performance-status" id="portfolioPerformanceStatus" role="status" aria-live="polite">Record completed purchases and sales to see your history.</p>
           </div>
-          <div class="panel"><div class="panel-head"><h3>Market overview</h3><small>NSE + BSE</small></div><div class="home-index-grid"><div class="home-index-item" data-index-symbol="^NSEI" role="button" tabindex="0" aria-label="Open NIFTY 50 daily history"><div class="muted" style="font-size:10px;font-weight:800">NIFTY 50 · NSE</div><strong id="homeNiftyValue">—</strong><div id="homeNiftyMove" class="index-move muted">Waiting for quote…</div><div id="homeNiftyTime" class="index-time">No index CSV imported</div></div><div class="home-index-item" data-index-symbol="^BSESN" role="button" tabindex="0" aria-label="Open SENSEX daily history"><div class="muted" style="font-size:10px;font-weight:800">SENSEX · BSE</div><strong id="homeSensexValue">—</strong><div id="homeSensexMove" class="index-move muted">Waiting for quote…</div><div id="homeSensexTime" class="index-time">No index CSV imported</div></div></div><button class="btn" type="button" data-goto="markets">View Indian markets →</button></div>
+          <div class="panel" id="homeMarketOverviewPanel"><div class="panel-head"><h3>Market overview</h3><small>NSE + BSE</small></div><div class="home-index-grid"><div class="home-index-item" data-index-symbol="^NSEI" role="button" tabindex="0" aria-label="Open NIFTY 50 daily history"><div class="muted" style="font-size:10px;font-weight:800">NIFTY 50 · NSE</div><strong id="homeNiftyValue">—</strong><div id="homeNiftyMove" class="index-move muted">Waiting for quote…</div><div id="homeNiftyTime" class="index-time">No index CSV imported</div></div><div class="home-index-item" data-index-symbol="^BSESN" role="button" tabindex="0" aria-label="Open SENSEX daily history"><div class="muted" style="font-size:10px;font-weight:800">SENSEX · BSE</div><strong id="homeSensexValue">—</strong><div id="homeSensexMove" class="index-move muted">Waiting for quote…</div><div id="homeSensexTime" class="index-time">No index CSV imported</div></div></div><button class="btn" type="button" data-goto="markets">View Indian markets →</button></div>
         </div>
         <div class="panel"><div class="panel-head"><h3>Getting started</h3><small>YOUR NEXT STEPS</small></div><div class="setting-row"><div><strong>Explore listed companies</strong><small>Browse NSE and BSE share prices with official historical closing values and daily movements.</small></div><button class="btn btn-primary" data-goto="markets" type="button">Open markets</button></div><div class="setting-row"><div><strong>Load official exchange prices</strong><small>Import official historical exchange CSV data (minimum 30-day lag for public investor-education use).</small></div></div></div>
       </section>
@@ -1049,30 +1051,70 @@
       return {uid,isGuest:true,displayName:'Guest workspace',email:null,providerData:[]};
     }
     async function showApp(user){
-      currentUser=user;$('authScreen').classList.remove('auth-modal-active');$('authScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
+      currentUser=user;
+      $('authScreen').classList.remove('auth-modal-active','guest-signin-gate');
+      $('authScreen').classList.add('hidden');
+      $('authTitle').textContent='Sign in or continue as guest';
+      $('authLead').textContent='Sign in with Google or GitHub to save your FinSim data to your account and access it on other devices. Guest sessions are temporary and are not saved.';
+      $('guestBtn').classList.remove('hidden');$('backToGuestBtn').classList.add('hidden');
+      $('appShell').classList.remove('hidden');
       const email=user.isGuest?'Guest workspace · temporary session':(user.email||user.displayName||'FinSim India user');
       $('userEmail').textContent=email;$('userAvatar').textContent=(email[0]||'F').toUpperCase();
       $('settingsEmail').textContent=user.isGuest?'Not signed in — guest data is temporary':(user.email||'Not provided by provider');
       $('settingsUid').textContent=user.isGuest?'Temporary guest session':user.uid;
       $('settingsProvider').textContent=user.isGuest?'Session only — nothing is saved':((user.providerData||[]).map(p=>p.providerId).join(', ')||'Firebase account');
       $('signOutBtn').classList.toggle('hidden',!!user.isGuest);$('settingsSignOut').classList.toggle('hidden',!!user.isGuest);
+      document.querySelector('[data-page="markets"]').setAttribute('aria-label',user.isGuest?'Markets — sign in required':'Markets');
+      document.querySelector('[data-page="markets"]').title=user.isGuest?'Sign in to unlock Markets':'';
+      document.querySelector('[data-page="movers"]').setAttribute('aria-label',user.isGuest?'Top Gainers and Losers — sign in required':'Top Gainers and Losers');
+      document.querySelector('[data-page="movers"]').title=user.isGuest?'Sign in to unlock Top Gainers and Losers':'';
+      $('homeMarketOverviewPanel').classList.toggle('hidden',!!user.isGuest);
       await loadUserData(user);
       if(!currentUser||currentUser.uid!==user.uid)return;
       navigate(['home','markets','movers','watchlist','portfolio','settings'].includes(preferences.defaultPage)?preferences.defaultPage:'home');
       renderCompanies();renderWatchlist();renderPortfolio();updateWalletDisplays();refreshQuotes({silent:true});
-      loadDelayedMarketQuotes({silent:true});loadLegacyYahooQuotes({silent:true});loadPortfolioPerformance({silent:true});
+      if(!user.isGuest){
+        loadDelayedMarketQuotes({silent:true});loadLegacyYahooQuotes({silent:true});loadPortfolioPerformance({silent:true});
+      }
     }
     function showAuth() {
       // Do not interrupt a guest who has already chosen the local workspace.
       if (currentUser && currentUser.isGuest) return;
+      $('authScreen').classList.remove('guest-signin-gate');
+      $('authTitle').textContent='Sign in or continue as guest';
+      $('authLead').textContent='Sign in with Google or GitHub to save your FinSim data to your account and access it on other devices. Guest sessions are temporary and are not saved.';
+      $('guestBtn').classList.remove('hidden');$('backToGuestBtn').classList.add('hidden');
       $('appShell').classList.add('hidden');
       $('authScreen').classList.remove('hidden');
+    }
+    function requestGuestSignIn(feature='Markets'){
+      if(!currentUser||!currentUser.isGuest)return false;
+      $('authTitle').textContent='Sign in to unlock '+feature;
+      $('authLead').textContent='Markets and full market access are available to signed-in FinSim users. Sign in with Google or GitHub to unlock this feature. Your current guest workspace will remain available if you go back.';
+      $('guestBtn').classList.add('hidden');$('backToGuestBtn').classList.remove('hidden');
+      $('authScreen').classList.remove('hidden');
+      $('authScreen').classList.add('guest-signin-gate');
+      $('sidebar').classList.remove('open');
+      setAuthMessage('Sign in to unlock '+feature+'. Your guest workspace is not saved.', '');
+      return true;
+    }
+    function returnToGuestWorkspace(){
+      $('authScreen').classList.add('hidden');
+      $('authScreen').classList.remove('guest-signin-gate');
+      $('authTitle').textContent='Sign in or continue as guest';
+      $('authLead').textContent='Sign in with Google or GitHub to save your FinSim data to your account and access it on other devices. Guest sessions are temporary and are not saved.';
+      $('guestBtn').classList.remove('hidden');$('backToGuestBtn').classList.add('hidden');
+      setAuthMessage('');
     }
     function showToast(message) {
       const t = $('toast'); t.textContent = message; t.classList.add('show');
       clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
     }
     function navigate(page) {
+      if(currentUser&&currentUser.isGuest&&['markets','movers'].includes(page)){
+        requestGuestSignIn(page==='markets'?'Markets':'Top Gainers & Losers');
+        return;
+      }
       document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${page}`));
       document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
       $('pageTitle').textContent = ({home:'Home',markets:'Markets',movers:'Top Gainers/Losers',watchlist:'Watchlist',portfolio:'Portfolio',settings:'Settings'})[page] || 'Home';
@@ -1348,6 +1390,7 @@
       quoteDetailBackdrop.classList.add('open');
     }
     function openCompanyQuote(symbol,exchange=selectedMarketExchange,context=null){
+      if(requestGuestSignIn('company quotes and charts'))return;
       const company=companies.find(c=>c.symbol===symbol)||{name:symbol,sector:'Custom symbol'};
       if(!symbol)return;
       const useExchange=exchange==='BSE'?'BSE':'NSE';
@@ -1355,6 +1398,7 @@
       showQuoteDetail({title:company.name,subtitle:useExchange+' · '+company.symbol+' · '+company.sector,mark:company.symbol.slice(0,2),quote,historyKey:marketQuoteKey(useExchange,symbol),isIndex:false,symbol:company.symbol,exchange:useExchange,context});
     }
     function openIndexQuote(symbol){
+      if(requestGuestSignIn('index quotes and charts'))return;
       const info=symbol==='^BSESN'?{name:'SENSEX',exchange:'BSE'}:{name:'NIFTY 50',exchange:'NSE'};
       const quote=getDisplayIndexQuote(symbol);
       showQuoteDetail({title:info.name,subtitle:info.exchange+' index · '+symbol+' · index points',mark:symbol==='^BSESN'?'SX':'N50',quote,historyKey:indexQuoteKey(symbol),isIndex:true});
@@ -1603,7 +1647,7 @@
         timestamp,time:yahooQuoteTime(timestamp),date:yahooQuoteDate(timestamp),currency:meta.currency||'INR'};
     }
     async function loadLegacyYahooQuotes({silent=false}={}){
-      if(!currentUser||legacyQuoteFetchRunning)return false;
+      if(!currentUser||currentUser.isGuest||legacyQuoteFetchRunning)return false;
       legacyQuoteFetchRunning=true;
       const exchange=selectedMarketExchange,status=$('legacyQuoteStatus');
       if(status)status.textContent='Fetching earlier automatic Yahoo Finance quotes for '+exchange+'…';
@@ -2382,6 +2426,7 @@
     });
 
     $('retrySdkBtn').addEventListener('click', initializeFirebase);
+    $('backToGuestBtn').addEventListener('click',returnToGuestWorkspace);
     $('guestBtn').addEventListener('click', () => showApp(getGuestUser()));
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flushCloudSave();});
     window.addEventListener('pagehide',()=>{void flushCloudSave();});
