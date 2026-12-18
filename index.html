@@ -1254,10 +1254,10 @@
       $('quoteDetailInfoExchange').textContent=exchange;
       $('quoteDetailInfoSector').textContent=company?company.sector:'Not available';
       const quote=getDisplayQuote(exchange,symbol);
-      $('quoteDetailInfoSource').textContent=quote?(quote.simulated?'Simulated':quote.unofficial?'Unofficial delayed feed':'Historical snapshot'):'No quote loaded';
+      $('quoteDetailInfoSource').textContent=quote?(quote.simulated?'Simulated':quote.unofficial?'Unverified source':'Historical snapshot'):'No quote loaded';
       const position=calculatePortfolio().rows.find(row=>row.exchange===exchange&&row.symbol===symbol);
       $('quoteDetailHolding').innerHTML=position
-        ?'<div class="quote-detail-stats"><div class="quote-detail-stat"><small>Quantity held</small><strong>'+position.quantity+'</strong></div><div class="quote-detail-stat"><small>Average cost</small><strong>'+formatINR(position.averageCost)+'</strong></div><div class="quote-detail-stat"><small>Current reference price</small><strong>'+formatINR(position.marketPrice)+'</strong></div><div class="quote-detail-stat"><small>Market value</small><strong>'+formatINR(position.marketValue)+'</strong></div><div class="quote-detail-stat"><small>Unrealized P/L</small><strong class="'+(position.unrealized>=0?'pnl-positive':'pnl-negative')+'">'+(position.unrealized>0?'+':'')+formatINR(position.unrealized)+'</strong></div></div>'
+        ?'<div class="quote-detail-stats"><div class="quote-detail-stat"><small>Quantity held</small><strong>'+position.quantity+'</strong></div><div class="quote-detail-stat"><small>Average cost</small><strong>'+formatINR(position.averageCost)+'</strong></div><div class="quote-detail-stat"><small>Current reference price</small><strong>'+(position.marketPrice===null?'—':formatINR(position.marketPrice))+'</strong></div><div class="quote-detail-stat"><small>Market value</small><strong>'+(position.marketValue===null?'—':formatINR(position.marketValue))+'</strong></div><div class="quote-detail-stat"><small>Unrealized P/L</small><strong class="'+(position.unrealized>=0?'pnl-positive':'pnl-negative')+'">'+(position.unrealized>0?'+':'')+formatINR(position.unrealized)+'</strong></div></div>'
         :'<div class="quote-detail-empty-panel"><strong>No holding recorded</strong><p>This company is not currently present in your saved portfolio for '+exchange+'. You can record a completed transaction from the Portfolio page.</p></div>';
       setQuoteDetailTab('overview');
     }
