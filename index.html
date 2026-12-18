@@ -1215,8 +1215,7 @@
             }).filter(p=>p&&Number.isFinite(p.price)).sort((a,b)=>a.date.localeCompare(b.date));
           }
         }
-        // The older archive retained only a short one-week window. Use Yahoo daily
-        // history whenever the official archive is missing or too short for the range.
+        // Only the authorised exchange archive is used for historical price charts.
         const minimumUseful={'1w':3,'1m':15,'3m':45,'1y':180,'5y':800}[quoteDetailRange]||2;
         if(points.length<minimumUseful)throw new Error('Archive is not yet complete for the selected range.');
         if(token!==quoteDetailLoadToken)return;
@@ -1228,8 +1227,7 @@
         const message=archiveError&&archiveError.message?archiveError.message:'No authorised historical archive is available.';
         $('quoteDetailChart').innerHTML='<div class="quote-detail-empty">No authorised historical chart data is available for this period.</div>';
         renderQuoteDetailRows([]);
-        $('quoteDetailHistoryNote').textContent=message+' The unofficial Yahoo Finance fallback is disabled for this public website.';
-      }
+        $('quoteDetailHistoryNote').textContent=message+' No unauthorised third-party fallback is used for this public website.';
       }
     }
     function setQuoteDetailTab(tab){
@@ -1598,7 +1596,7 @@
     function portfolioPerformanceSignature(){
       return accountData.transactions.map(tx=>[tx.id,tx.type,tx.exchange,tx.symbol,tx.date,tx.quantity,tx.price,tx.amount,tx.charges].join(':')).join('|');
     }
-    function setPortfolioPerformanceStatus    function setPortfolioPerformanceStatus(message,kind=''){
+    function setPortfolioPerformanceStatus(message,kind=''){
       const el=$('portfolioPerformanceStatus');if(!el)return;
       el.textContent=message;el.className='portfolio-performance-status'+(kind?' '+kind:'');
     }
@@ -1762,7 +1760,7 @@
         setPortfolioPerformanceStatus(error.message||'Authorised portfolio history is not available right now.','error');
       }finally{if(token===portfolioPerformanceRequest)portfolioPerformanceLoading=false;}
     }
-    document.querySelectorAll('[data-performance-range]')    document.querySelectorAll('[data-performance-range]').forEach(button=>button.addEventListener('click',()=>{
+    document.querySelectorAll('[data-performance-range]').forEach(button=>button.addEventListener('click',()=>{
       portfolioPerformanceRange=button.dataset.performanceRange;
       document.querySelectorAll('[data-performance-range]').forEach(item=>item.classList.toggle('active',item===button));
       loadPortfolioPerformance({force:true,silent:true});
