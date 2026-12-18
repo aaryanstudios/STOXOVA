@@ -653,7 +653,7 @@
         <p class="settings-hint">All ten settings categories are listed below. Select a shortcut to jump directly to a section.</p>
         <div class="settings-grid">
           <div class="panel settings-section" id="setting-account"><div class="panel-head"><h3>Account</h3><span class="tag">PRIVATE CLOUD SYNC</span></div><div class="setting-row"><div><strong>Signed-in email</strong><small id="settingsEmail">—</small></div></div><div class="setting-row"><div><strong>Account ID</strong><small id="settingsUid">—</small></div></div><div class="setting-row"><div><strong>Authentication</strong><small id="settingsProvider">—</small></div></div><div class="setting-row"><div><strong>Google account backup</strong><small id="accountCloudStatus" role="status" aria-live="polite">Sign in with Google to sync your watchlist, portfolio and settings.</small></div><button class="btn btn-primary" id="saveAccountToCloud" type="button">Save now</button></div><div class="setting-row"><div><strong>Sign out</strong><small>Sync pending changes before ending this session.</small></div><button class="btn btn-danger" id="settingsSignOut" type="button">Sign out</button></div></div>
-          <div class="panel"><div class="panel-head"><h3>Market data status</h3><span class="tag">DATA POLICY</span></div><div class="setting-row"><div><strong>Public historical quote feed</strong><small id="settingsFeedStatus">Checking the repository snapshot status…</small></div><span class="tag">30+ DAY HISTORICAL</span></div><div class="setting-row"><div><strong>Exchange coverage</strong><small>NSE and BSE cash equities included only when present in the validated snapshot. Derivatives, bonds and ETFs are not assumed to be included.</small></div><span class="tag">CASH EQUITY</span></div><div class="setting-row"><div><strong>Real-time streaming</strong><small id="settingsLiveStatus">Not connected. This GitHub Pages build has no licensed live-data provider or secure streaming backend configured.</small></div><span class="tag">NOT LIVE</span></div><div class="setting-row"><div><strong>Check historical snapshot</strong><small>Fetch the latest eligible 30+ day delayed snapshot published in the repository.</small></div><button class="btn" id="settingsRefreshSnapshot" type="button">Check now</button></div><div class="setting-row"><div><strong>Personal data storage</strong><small>Your watchlist, completed portfolio transactions, manual price marks and dashboard preferences are saved in a private Firestore document tied to your signed-in account. Live market quotes are refreshed separately and are not stored as account data.</small></div><span class="tag">ACCOUNT CLOUD</span></div></div>
+          <div class="panel"><div class="panel-head"><h3>Market data status</h3><span class="tag">DATA POLICY</span></div><div class="setting-row"><div><strong>Public historical quote feed</strong><small id="settingsFeedStatus">Checking the repository snapshot status…</small></div><span class="tag">30+ DAY HISTORICAL</span></div><div class="setting-row"><div><strong>Exchange coverage</strong><small>NSE and BSE cash equities included only when present in the validated snapshot. Derivatives, bonds and ETFs are not assumed to be included.</small></div><span class="tag">CASH EQUITY</span></div><div class="setting-row"><div><strong>Real-time streaming</strong><small id="settingsLiveStatus">Not connected. This GitHub Pages build has no licensed live-data provider or secure streaming backend configured.</small></div><span class="tag">NOT LIVE</span></div><div class="setting-row"><div><strong>Check historical snapshot</strong><small>Fetch the latest eligible 30+ day delayed snapshot published in the repository.</small></div><button class="btn" id="settingsRefreshSnapshot" type="button">Check now</button></div><div class="setting-row"><div><strong>Personal data storage</strong><small>Your watchlist, completed portfolio transactions, manual price marks and all dashboard preferences are saved in a private Firestore document tied to your Firebase account ID. Signing in with the same Google account on another device loads this server copy. Live market quotes are refreshed separately and are not stored as account data.</small></div><span class="tag">ACCOUNT CLOUD</span></div></div>
           <div class="panel settings-section" id="setting-appearance"><div class="panel-head"><h3>Appearance</h3><span class="tag">ACCOUNT SYNC WHEN SIGNED IN</span></div>
             <div class="setting-row"><div><strong>Colour mode</strong><small>Switch between light and dark appearance.</small></div><select class="select preference-control" id="prefTheme"><option value="dark">Dark mode</option><option value="light">Light mode</option></select></div>
             <div class="setting-row"><div><strong>Accent colour</strong><small>Choose a restrained dashboard highlight.</small></div><select class="select preference-control" id="prefAccent"><option value="teal">Teal</option><option value="blue">Ocean blue</option><option value="green">Emerald</option></select></div>
@@ -930,7 +930,12 @@
     function applyStoredAccountData(raw){
       raw=raw&&typeof raw==='object'?raw:{};
       accountData={
-        watchlist:Array.isArray(raw.watchlist)?raw.watchlist.filter(s=>typeof s==='string'&&companies.some(c=>c.symbol===s)):[],
+        // Keep every valid saved symbol, including symbols added outside the built-in starter directory.
+        // The exchange directory can arrive after account data has already been loaded on a new device.
+        watchlist:Array.isArray(raw.watchlist)?[...new Set(raw.watchlist
+          .filter(s=>typeof s==='string')
+          .map(s=>s.trim().toUpperCase())
+          .filter(s=>/^[A-Z0-9&._-]{1,30}$/.test(s)))]:[],
         // Legacy virtual trades/holdings are deliberately not imported as real investments.
         transactions:Array.isArray(raw.transactions)?raw.transactions:(Array.isArray(raw.realTransactions)?raw.realTransactions:[]),
         prices:raw.manualPrices&&typeof raw.manualPrices==='object'?raw.manualPrices:(raw.realPrices&&typeof raw.realPrices==='object'?raw.realPrices:{}),
@@ -1019,7 +1024,8 @@
         return;
       }
       try{
-        const snapshot=await db.collection('users').doc(user.uid).get();
+        // Always read the server copy so a second device does not render an older local cache.
+        const snapshot=await db.collection('users').doc(user.uid).get({source:'server'});
         if(token!==accountLoadToken||!currentUser||currentUser.uid!==user.uid)return;
         if(snapshot.exists){
           const saved=snapshot.data()||{};applyStoredAccountData(saved);
@@ -1033,7 +1039,7 @@
         if(typeof syncPreferenceControls==='function')syncPreferenceControls();
         if(typeof syncExtraPrefs==='function')syncExtraPrefs();
         setAccountCloudStatus(snapshot.exists?'Loaded your saved data from your signed-in account.':'Your account cloud space is ready. Saving your FinSim data now…','success');
-        setAccountCloudStatus(snapshot.exists?'Your saved data is loaded and ready to sync.':'Your account cloud space is ready.');
+        setAccountCloudStatus(snapshot.exists?'All saved data for this account has been loaded from the cloud.':'This account has no cloud backup yet. Your current data will be uploaded now.');
         if(!snapshot.exists)saveUserData();
       }catch(error){
         if(token!==accountLoadToken)return;
@@ -2106,7 +2112,9 @@
       const row=event.target.closest('[data-transaction-id]');if(row&&(event.key==='Enter'||event.key===' ')){event.preventDefault();const tx=accountData.transactions.find(item=>item.id===row.dataset.transactionId);if(tx)openCompanyQuote(tx.symbol,tx.exchange,{...tx,source:'portfolio'});}
     });
     function renderWatchlist() {
-      const list = companies.filter(c => accountData.watchlist.includes(c.symbol));
+      const list = accountData.watchlist.map(symbol =>
+        companies.find(company=>company.symbol===symbol)||{symbol,name:symbol,sector:'Saved symbol'}
+      );
       $('watchlistList').innerHTML = list.length ? list.map(companyCard).join('') : '<div class="panel" style="grid-column:1/-1"><div class="empty-state"><div><div class="empty-icon">☆</div><strong>Your watchlist is empty</strong><p>Open Markets and tap the star beside a company to add it here.</p><button class="btn btn-primary" type="button" data-goto="markets" style="margin-top:13px">Browse companies</button></div></div></div>';
     }
 
