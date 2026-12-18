@@ -5,11 +5,11 @@ Never commit a real provider key to this public repository or put one in `index.
 
 ## 1. Existing built-in delayed quote feed
 
-FinSim already has a quote loader that reads:
+FinSim already has a historical quote loader that reads:
 
 `data/market-quotes.json`
 
-The repository currently has this feed disabled: `status=awaiting_authorization` and `quoteCount=0`. That is why the site can show dashes. The quote loader and manual historical CSV importer have been kept intact.
+The repository currently has this feed disabled: `status=awaiting_authorization` and `quoteCount=0`. That is why the site can show dashes. The quote loader and manual historical CSV importer have been kept intact. The old browser-side Yahoo Finance/CORS-relay quote and chart fallbacks are now disabled; the public site will not display those unofficial responses.
 
 The existing exchange-snapshot workflow is for historical closing prices with a minimum 31-calendar-day lag. It is **not a live/intraday feed**, and it does not require an API key.
 
@@ -40,7 +40,7 @@ The repository states that its data comes from Yahoo Finance. Yahoo's [official 
 
 The current worker source also sets only a JSON content-type header in its response helper; it does not add an `Access-Control-Allow-Origin` header. A browser request from the FinSim GitHub Pages origin would need an appropriately configured CORS response from the API host. This is an additional integration issue, not the main data-rights issue.
 
-**Decision:** Do not connect this Yahoo-backed API to the public FinSim website as its market-data provider unless written public-display/redistribution rights are confirmed. Do not label its responses “live” without checking the quote timestamp and the exchange's actual delay.
+**Decision:** This Yahoo-backed API is not connected to FinSim. The browser-side Yahoo/CORS-relay fallbacks have been removed. Do not reconnect it to the public site unless written public-display/redistribution rights are confirmed. Do not label its responses “live” without checking the quote timestamp and the exchange's actual delay.
 
 ## 3. Requirements for a true live provider
 
