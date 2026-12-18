@@ -7,8 +7,8 @@ FinSim India is an educational NSE/BSE market dashboard and personal portfolio t
 - The public snapshot loader reads `data/market-quotes.json`. The current repository snapshot is disabled with `status=awaiting_authorization` and contains zero quotes.
 - The automatic public snapshot workflow is designed for historical exchange data at least **31 calendar days old**. It is not a real-time or intraday feed.
 - The snapshot builder collects NSE and BSE cash-equity records from their exchange bhavcopies and adds available NSE historical index-report rows (including NIFTY 50) and the BSE SENSEX benchmark record.
-- The browser also retains an explicitly unofficial Yahoo Finance fallback from an earlier build. It is not a licensed public redistribution feed, is not a WebSocket stream, and must not be described as guaranteed real-time.
-- The portfolio performance history currently uses daily historical price series; it is not a continuously streaming intraday portfolio chart.
+- The browser-side Yahoo Finance/CORS-relay quote and history fallbacks have been removed. FinSim does not make public quote requests through unofficial relays.
+- Company history and portfolio performance read only from the published exchange-history archive. They remain unavailable until eligible historical data has been approved and published; they are not continuously streaming intraday charts.
 - NSE symbols and BSE scrip codes are kept exchange-specific. No prices are fabricated when a source is missing.
 
 ## Review of the community API link
@@ -41,7 +41,7 @@ The workflow remains disabled until the repository owner has confirmed that the 
 4. Add the repository variable `FINSIM_MARKET_DATA_AUTHORIZED` with value `true` only after the rights are confirmed.
 5. Run **Actions → Update 31+ day delayed market data** once to test the pipeline.
 
-The workflow publishes `data/market-quotes.json` to GitHub Pages after the NSE and BSE cash-equity row-count thresholds and index checks pass. The site refreshes that archive on a configurable browser interval while open. This is a delayed historical snapshot, not a live backend.
+The workflow publishes `data/market-quotes.json` to GitHub Pages after the NSE and BSE cash-equity row-count thresholds and index checks pass. The site rechecks that archive while open. This is a delayed historical snapshot, not a live backend. The public website does not currently have a provider agreement, backend endpoint, or streaming market-data connection configured.
 
 ## Account data and guest mode
 
