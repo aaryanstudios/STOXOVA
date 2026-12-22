@@ -233,6 +233,8 @@ function renderQuotes() {
   const exchange = document.getElementById("exchange").value;
 
   const filtered = marketQuotes.filter(stock => {
+    // Keep benchmark indexes out of the cash-equity table.
+    if (stock.type !== "equity") return false;
     const symbol = String(stock.symbol || stock.name || "").toLowerCase();
 
     return symbol.includes(search) &&
@@ -304,20 +306,33 @@ async function loadMarketData() {
 
     const data = await response.json();
 
+    if (data.status !== "ok" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(data.dataDate || ""))) {
+      throw new Error(data.message || "A dated market snapshot is not available.");
+    }
+
     marketQuotes = Array.isArray(data.quotes)
-      ? data.quotes
+      ? data.quotes.filter(q =>
+          q && typeof q === "object" &&
+          Number.isFinite(Number(q.price)) && Number(q.price) > 0 &&
+          q.date === data.dataDate &&
+          (q.type === "equity" || q.type === "index")
+        )
       : [];
 
+    // The snapshot builder uses canonical index identifiers, not display names.
+    // Match key + exchange + type to avoid selecting a related index.
     const nifty = marketQuotes.find(q =>
-      ["NIFTY", "NIFTY 50", "NIFTY50"].includes(
-        String(q.symbol || "").toUpperCase()
-      )
+      q && q.type === "index" &&
+      q.key === "INDEX:^NSEI" &&
+      q.exchange === "NSE" &&
+      String(q.symbol || "").toUpperCase() === "^NSEI"
     );
 
     const sensex = marketQuotes.find(q =>
-      ["SENSEX", "BSE SENSEX"].includes(
-        String(q.symbol || "").toUpperCase()
-      )
+      q && q.type === "index" &&
+      q.key === "INDEX:^BSESN" &&
+      q.exchange === "BSE" &&
+      String(q.symbol || "").toUpperCase() === "^BSESN"
     );
 
     setIndex("niftyPrice", "niftyChange", nifty);
