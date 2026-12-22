@@ -570,7 +570,7 @@
           <input id="marketCsvFile" type="file" accept=".csv,text/csv" hidden>
         </div>
         <div class="notice" style="margin:0 0 14px">
-          <strong>Two quote paths are available.</strong> The earlier Yahoo Finance chart fallback can fetch unofficial quotes and refreshes every five minutes while this page remains open; it may be delayed, throttled or unavailable and is not an exchange-authorised redistribution feed. The official public snapshot remains disabled until data-sharing rights are confirmed and is delayed by at least 31 days. Manual exchange CSV imports remain available. No sample or random prices are used.
+          <strong>Two quote paths are available.</strong> The earlier external chart-data fallback can fetch unofficial quotes and refreshes every five minutes while this page remains open; it may be delayed, throttled or unavailable and is not an exchange-authorised redistribution feed. The official public snapshot remains disabled until data-sharing rights are confirmed and is delayed by at least 31 days. Manual exchange CSV imports remain available. No sample or random prices are used.
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
             <a href="https://www.nseindia.com/market-data/live-equity-market" target="_blank" rel="noopener" style="color:#83ddd1">NSE live share prices ↗</a>
             <a href="https://www.nseindia.com/market-data/live-market-indices" target="_blank" rel="noopener" style="color:#83ddd1">NIFTY indices ↗</a>
@@ -579,11 +579,11 @@
           </div>
           <br><a href="https://www.nseindia.com/all-reports" target="_blank" rel="noopener" style="color:#83ddd1">NSE historical reports</a> · <a href="https://www.bseindia.com/markets/MarketInfo/BhavCopy.aspx" target="_blank" rel="noopener" style="color:#83ddd1">BSE bhavcopy</a>
           <span id="delayedFeedStatus" style="display:block;margin-top:7px;color:#aab6cb">Automatic delayed feed is awaiting data-sharing authorisation.</span>
-          <span id="legacyQuoteStatus" style="display:block;margin-top:5px;color:#aab6cb">Unofficial Yahoo Finance quote fallback has not been checked yet.</span>
+          <span id="legacyQuoteStatus" style="display:block;margin-top:5px;color:#aab6cb">Unofficial external quote fallback has not been checked yet.</span>
           <span id="marketCsvStatus" style="display:block;margin-top:5px;color:#aab6cb">No manual CSV imported yet.</span>
         </div>
         <div class="company-list" id="companyList"></div>
-        <div class="market-footer"><span id="quoteUpdatedAt">No official market data loaded yet.</span><span>Yahoo Finance fallback: unofficial and not guaranteed real-time</span></div>
+        <div class="market-footer"><span id="quoteUpdatedAt">No official market data loaded yet.</span><span>external quote feed fallback: unofficial and not guaranteed real-time</span></div>
         <div class="notice">Daily gainers and losers are ranked using the selected price mode. Simulation mode uses clearly labelled fictional prices that move automatically for practice. Official mode uses genuine historical exchange closing prices only when an eligible 30+ day delayed dataset is available; automatic publishing remains disabled until the required exchange data-sharing rights are confirmed. Manual CSV import remains available.</div>
       </section>
       <section class="page" id="page-movers">
@@ -762,10 +762,7 @@
 
   <script>
 (() => {
-  const isMobile = () => window.matchMedia('(max-width: 760px)').matches ||
-    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   function recover(message) {
-    if (!isMobile()) return;
     const auth = document.getElementById('authScreen');
     const app = document.getElementById('appShell');
     if (!auth || !app || !auth.classList.contains('hidden') || !app.classList.contains('hidden')) return;
@@ -1195,7 +1192,7 @@
       const quote = getDisplayQuote(selectedMarketExchange,company.symbol);
       const price = quote && Number.isFinite(quote.price) ? formatINR(quote.price) : '—';
       const state = quote && quote.unofficial
-        ? `<small class="quote-unavailable">Yahoo Finance · unofficial · ${escapeHtml(quote.time || quote.date || 'latest available')}</small>`
+        ? `<small class="quote-unavailable">external quote feed · unofficial · ${escapeHtml(quote.time || quote.date || 'latest available')}</small>`
         : quote && quote.simulated
           ? `<small class="quote-unavailable">SIMULATED · changing automatically</small>`
           : quote
@@ -1333,12 +1330,12 @@
           if(token!==quoteDetailLoadToken)return;
           if(!points.length)throw new Error('No daily points were returned for '+yahooSymbol);
           drawQuoteDetailChart(points,isIndex);renderQuoteDetailRows(points,isIndex);
-          $('quoteDetailHistoryNote').textContent='Showing '+points.length+' daily trading-session record(s) from the earlier Yahoo Finance chart feed via an unofficial CORS relay. Values may be delayed; weekends and exchange holidays have no traded-price rows.';
+          $('quoteDetailHistoryNote').textContent='Showing '+points.length+' daily trading-session record(s) from the earlier external quote feed chart feed via an unofficial CORS relay. Values may be delayed; weekends and exchange holidays have no traded-price rows.';
         }catch(historyError){
           if(token!==quoteDetailLoadToken)return;
           $('quoteDetailChart').innerHTML='<div class="quote-detail-empty">'+escapeHtml(historyError.message||archiveError.message||'Daily history is not available.')+'</div>';
           renderQuoteDetailRows([]);
-          $('quoteDetailHistoryNote').textContent='Neither the authorised daily archive nor the unofficial Yahoo Finance fallback returned history. No prices are fabricated.';
+          $('quoteDetailHistoryNote').textContent='Neither the authorised daily archive nor the unofficial external quote feed fallback returned history. No prices are fabricated.';
         }
       }
     }
@@ -1486,7 +1483,7 @@
       }
       const status=$('moversUpdatedAt');
       const unofficialCount=available.filter(item=>item.quote.unofficial).length;
-      if(status)status.textContent=available.length?'Showing '+ranked.length+' of '+available.length+' '+selectedMarketExchange+' shares · '+(unofficialCount?'includes '+unofficialCount+' unofficial Yahoo Finance quote(s)':'exchange historical quotes')+'.':'Waiting for market prices.';
+      if(status)status.textContent=available.length?'Showing '+ranked.length+' of '+available.length+' '+selectedMarketExchange+' shares · '+(unofficialCount?'includes '+unofficialCount+' unofficial external quote feed quote(s)':'exchange historical quotes')+'.':'Waiting for market prices.';
     }
     function csvRows(text) {
       const rows=[];let row=[],field='',quoted=false;
@@ -1597,10 +1594,10 @@
           :'Import an official index-history CSV';
         animateMarketNumber($(ids.value),available?quote.price:NaN,formatIndex,'index:'+ids.value);
         if($(ids.move)){$(ids.move).textContent=move;$(ids.move).className='index-move '+(hasMove?(quote.change>=0?'quote-up':'quote-down'):'muted');}
-        if($(ids.time))$(ids.time).textContent=available?(quote.unofficial?'Yahoo Finance · unofficial · '+(quote.time||quote.date):'Historical close · '+quote.exchange+' · '+quote.date):'No index data loaded';
+        if($(ids.time))$(ids.time).textContent=available?(quote.unofficial?'external quote feed · unofficial · '+(quote.time||quote.date):'Historical close · '+quote.exchange+' · '+quote.date):'No index data loaded';
         animateMarketNumber($(ids.homeValue),available?quote.price:NaN,formatIndex,'index:'+ids.homeValue);
         if($(ids.homeMove)){$(ids.homeMove).textContent=move;$(ids.homeMove).className='index-move '+(hasMove?(quote.change>=0?'quote-up':'quote-down'):'muted');}
-        if($(ids.homeTime))$(ids.homeTime).textContent=available?(quote.unofficial?'Yahoo Finance · unofficial · '+(quote.time||quote.date):'Historical close · '+quote.date):'No index data loaded';
+        if($(ids.homeTime))$(ids.homeTime).textContent=available?(quote.unofficial?'external quote feed · unofficial · '+(quote.time||quote.date):'Historical close · '+quote.date):'No index data loaded';
       });
     }
     function renderAdditionalIndices(){
@@ -1617,12 +1614,12 @@
       const quotes=[...quoteCache.values()].filter(q=>q&&!q.error&&Number.isFinite(Number(q.price)));
       const unofficial=quotes.filter(q=>q.unofficial).length,official=quotes.length-unofficial;
       const status=$('quoteUpdatedAt');
-      if(status)status.textContent=quotes.length?'Loaded '+official+' official/historical quote(s) and '+unofficial+' unofficial Yahoo Finance quote(s).':'No quotes loaded yet. Use Refresh quote feed or import a historical CSV.';
+      if(status)status.textContent=quotes.length?'Loaded '+official+' official/historical quote(s) and '+unofficial+' unofficial external quote feed quote(s).':'No quotes loaded yet. Use Refresh quote feed or import a historical CSV.';
       if(!silent&&!quotes.length)showToast('No quotes could be loaded. Try Refresh quote feed or import an exchange CSV.');
     }
 
     // Restored quote fallback from the earlier FinSim build.
-    // Yahoo Finance through a public CORS relay is unofficial, can be delayed/throttled,
+    // external quote feed through a public CORS relay is unofficial, can be delayed/throttled,
     // and is not an exchange-authorised public redistribution feed.
     let legacyQuoteFetchRunning=false;
     let legacyQuoteTimer=null;
@@ -1656,7 +1653,7 @@
       if(!currentUser||currentUser.isGuest||legacyQuoteFetchRunning)return false;
       legacyQuoteFetchRunning=true;
       const exchange=selectedMarketExchange,status=$('legacyQuoteStatus');
-      if(status)status.textContent='Fetching earlier automatic Yahoo Finance quotes for '+exchange+'…';
+      if(status)status.textContent='Fetching earlier automatic external quotes for '+exchange+'…';
       const items=[
         {key:indexQuoteKey('^NSEI'),yahoo:'^NSEI',symbol:'^NSEI',name:'NIFTY 50',type:'index',exchange:'NSE'},
         {key:indexQuoteKey('^BSESN'),yahoo:'^BSESN',symbol:'^BSESN',name:'SENSEX',type:'index',exchange:'BSE'},
@@ -1675,7 +1672,7 @@
             try{
               const quote=await fetchLegacyYahooQuote(item.yahoo);
               quoteCache.set(item.key,{...quote,exchange:item.exchange,type:item.type,symbol:item.symbol,name:item.name,
-                source:'Yahoo Finance chart feed via CORS relay',unofficial:true,error:false});
+                source:'external quote feed chart feed via CORS relay',unofficial:true,error:false});
               loaded++;
             }catch(_){failed++;}
           }));
@@ -1684,7 +1681,7 @@
         const cached=[...quoteCache.values()].filter(q=>q&&q.unofficial&&Number.isFinite(Number(q.price))).length;
         const message=loaded+' quote(s) updated · '+cached+' unofficial Yahoo quote(s) available · '+failed+' request(s) unavailable. Not exchange-authorised or guaranteed real-time.';
         if(status){status.textContent=message+' Checked '+new Date().toLocaleTimeString('en-IN')+'.';status.style.color=cached?'#e8bd78':'#aab6cb';}
-        if(!silent)showToast(loaded?'Updated '+loaded+' Yahoo Finance quotes. They are unofficial and may be delayed.':'No new Yahoo Finance quotes returned. Try again later.');
+        if(!silent)showToast(loaded?'Updated '+loaded+' external quotes. They are unofficial and may be delayed.':'No new external quotes returned. Try again later.');
         return loaded>0||cached>0;
       }finally{legacyQuoteFetchRunning=false;}
     }
@@ -1770,7 +1767,7 @@
     }
 
     // Portfolio history combines recorded cash flows with actual daily closing-price series.
-    // Yahoo Finance via the earlier public CORS relay is unofficial and may be delayed.
+    // external quote feed via the earlier public CORS relay is unofficial and may be delayed.
     const portfolioPerformanceRanges={'1w':'5d','1m':'1mo','3m':'3mo','1y':'1y','5y':'5y'};
     let portfolioPerformanceRange='1w';
     let portfolioPerformanceRequest=0;
@@ -1893,7 +1890,7 @@
       $('portfolioPerformancePnl').className=point.totalPnl>=0?'pnl-positive':'pnl-negative';
       $('portfolioPerformanceDate').textContent='Live · '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
       const meta=$('portfolioPerformanceMeta');if(meta)meta.textContent=portfolioPerformanceSeries.length+' points · latest holding quotes';
-      setPortfolioPerformanceStatus('Latest portfolio value marked from '+held+' holding quote(s) at '+now.toLocaleTimeString('en-IN')+'. Yahoo Finance quotes are unofficial and may be delayed; updates run while this page is open.','good');
+      setPortfolioPerformanceStatus('Latest portfolio value marked from '+held+' holding quote(s) at '+now.toLocaleTimeString('en-IN')+'. external quotes are unofficial and may be delayed; updates run while this page is open.','good');
       return true;
     }
     async function loadPortfolioPerformance({force=false,silent=true}={}){
@@ -1951,7 +1948,7 @@
         const meta=$('portfolioPerformanceMeta');if(meta)meta.textContent=points.length+' daily points · '+portfolioPerformanceRange.toUpperCase();
         let message='Portfolio value is compared with net invested capital. Total P/L = portfolio value − net invested capital (buys, sales and dividends included).';
         if(failed.length)message+=' No quote history for '+failed.join(', ')+'. Dates without all required prices are omitted.';
-        message+=' Data from Yahoo Finance via an unofficial relay; values may be delayed.';
+        message+=' Data from external quote feed via an unofficial relay; values may be delayed.';
         setPortfolioPerformanceStatus(message,failed.length?'':'good');
         if(!silent)showToast('Portfolio performance chart updated.');
       }catch(error){
@@ -2264,7 +2261,7 @@
       });
     });
     $('moversLimit').addEventListener('change', renderTopMovers);
-    const liveStatus=$('settingsLiveStatus');if(liveStatus)liveStatus.textContent='No licensed real-time provider is configured. The earlier Yahoo Finance fallback is unofficial, may be delayed, and refreshes every five minutes only while this page is open.';
+    const liveStatus=$('settingsLiveStatus');if(liveStatus)liveStatus.textContent='No licensed real-time provider is configured. The earlier external quote feed fallback is unofficial, may be delayed, and refreshes every five minutes only while this page is open.';
     const prefExchange=$('prefExchange'),prefAccent=$('prefAccent'),prefDensity=$('prefDensity'),prefRefresh=$('prefRefresh'),prefMotion=$('prefMotion'),prefTheme=$('prefTheme');
     function syncPreferenceControls(){if(!prefExchange)return;prefExchange.value=preferences.defaultExchange;prefAccent.value=preferences.accent;prefDensity.value=preferences.density;if(prefTheme)prefTheme.value=preferences.theme||'dark';if(prefRefresh)prefRefresh.value='1';prefMotion.checked=!!preferences.reducedMotion;}
     syncPreferenceControls();
@@ -2414,23 +2411,28 @@
       }
     }
 
-    // Last-resort mobile recovery: never leave both the sign-in and app shells hidden.
-    function recoverMobileBlankScreen(message) {
-      if (!isMobileAuthClient()) return;
+    // Last-resort recovery for every screen size: never leave both app shells hidden.
+    function recoverBlankScreen(message) {
       const authScreen = $('authScreen');
       const appShell = $('appShell');
       if (!authScreen || !appShell) return;
       const bothHidden = authScreen.classList.contains('hidden') && appShell.classList.contains('hidden');
       if (!bothHidden) return;
-      authScreen.classList.add('hidden');
-      appShell.classList.remove('hidden');
-      if (!currentUser) showApp(getGuestUser());
-      console.error('FinSim mobile screen recovery:', message || 'Recovered to the local workspace.');
+
+      if (currentUser) {
+        authScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+      } else {
+        appShell.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        setAuthMessage('FinSim had trouble opening. Please sign in or continue as guest.', 'error');
+      }
+      console.error('FinSim screen recovery:', message || 'Restored a visible application screen.');
     }
-    window.addEventListener('error', event => recoverMobileBlankScreen(event.message || 'A page script failed.'));
+    window.addEventListener('error', event => recoverBlankScreen(event.message || 'A page script failed.'));
     window.addEventListener('unhandledrejection', event => {
       const reason = event.reason;
-      recoverMobileBlankScreen(reason && reason.message ? reason.message : String(reason || 'A background task failed.'));
+      recoverBlankScreen(reason && reason.message ? reason.message : String(reason || 'A background task failed.'));
     });
 
     $('retrySdkBtn').addEventListener('click', initializeFirebase);
