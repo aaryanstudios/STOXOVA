@@ -1142,13 +1142,18 @@
     const marketNumberAnimations = new WeakMap();
     function animateMarketNumber(element, target, formatter, key) {
       if (!element) return;
+      // Cancel any in-flight animation before clearing or replacing a quote.
+      if (marketNumberAnimations.has(element)) {
+        cancelAnimationFrame(marketNumberAnimations.get(element));
+        marketNumberAnimations.delete(element);
+      }
       if (!Number.isFinite(target)) {
         element.textContent = '—';
         element.classList.remove('quote-up','quote-down');
+        lastDisplayedMarketValues.delete(key);
         return;
       }
       const previous = lastDisplayedMarketValues.get(key);
-      if (marketNumberAnimations.has(element)) cancelAnimationFrame(marketNumberAnimations.get(element));
       if (!Number.isFinite(previous)) {
         element.textContent = formatter(target);
         lastDisplayedMarketValues.set(key, target);
@@ -1791,7 +1796,7 @@
         if(loaded){accountData.marketDataMeta.YahooFinance=yahooQuoteTime(Date.now()/1000);saveUserData();}
         if(loaded||removedStale)refreshQuotes({silent:true});
         updatePortfolioPerformanceLiveMark();
-        const cached=[...quoteCache.values()].filter(q=>q&&q.unofficial&&Number.isFinite(Number(q.price))).length;
+        const cached=[...quoteCache.values()].filter(q=>q&&q.unofficial&&quoteIsDisplayable(q)).length;
         const message=loaded+' quote(s) updated · '+cached+' external quotes available · '+failed+' request(s) unavailable · '+removedStale+' stale quote(s) hidden. Quotes older than the freshness limit are not displayed.';
         if(status){status.textContent=message+' Checked '+new Date().toLocaleTimeString('en-IN')+'.';status.style.color=cached?'#e8bd78':'#aab6cb';}
         if(!silent)showToast(loaded?'Updated '+loaded+' external quotes. They are unofficial and may be delayed.':'No new external quotes returned. Try again later.');
