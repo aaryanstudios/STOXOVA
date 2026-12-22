@@ -1564,7 +1564,11 @@
         const r=rows[i],d=parseMarketDate(r[dateCol]);if(!d)continue;
         if(!fileDate)fileDate=d;
         if(marketDateISO(d)!==marketDateISO(fileDate))throw new Error('Please import one index trading date per CSV file.');
-        const name=csvNorm(r[nameCol]),isNifty=name.includes('nifty50')||name==='nifty',isSensex=name.includes('sensex');
+        const name=csvNorm(r[nameCol]);
+        const isNifty=['nifty50','nifty50index'].includes(name);
+        // Do not let SENSEX 50, SENSEX NEXT 50, SENSEX 100, or TRI rows
+        // overwrite the BSE benchmark. Accept only the canonical index names.
+        const isSensex=['sensex','bsesensex','spbsesensex'].includes(name);
         if((exchange==='NSE'&&!isNifty)||(exchange==='BSE'&&!isSensex))continue;
         const close=csvPrice(r[closeCol]);if(!close)continue;
         let previous=prevCol>=0?csvPrice(r[prevCol]):null;
