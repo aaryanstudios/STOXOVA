@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finsim-india-pwa-v10';
+const CACHE_NAME = 'finsim-india-pwa-v11';
 const APP_ROOT = '/FinSim-India/';
 
 function isFinSimPage(html) {
