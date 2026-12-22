@@ -1333,7 +1333,10 @@
             high:q.high?.[i]==null?null:Number(q.high[i]),
             low:q.low?.[i]==null?null:Number(q.low[i]),
             volume:q.volume?.[i]==null?null:Number(q.volume[i])
-          })).filter(point=>point.date&&point.date.length===10&&Number.isFinite(point.price));
+          })).filter(point=>parseMarketDate(point.date)&&marketDateAge(parseMarketDate(point.date))>=0&&Number.isFinite(point.price)&&point.price>0);
+          const latestHistoryDate=points.length?points[points.length-1].date:'';
+          if(!latestHistoryDate||marketDateAge(parseMarketDate(latestHistoryDate))>7)
+            throw new Error('The latest daily history is more than seven days old');
           if(token!==quoteDetailLoadToken)return;
           if(!points.length)throw new Error('No daily points were returned for '+yahooSymbol);
           drawQuoteDetailChart(points,isIndex);renderQuoteDetailRows(points,isIndex);
@@ -1508,13 +1511,22 @@
     }
     function csvNorm(value){return String(value||'').replace(/^\uFEFF/,'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');}
     function csvColumn(headers,names){for(const name of names){const i=headers.findIndex(h=>csvNorm(h)===csvNorm(name));if(i>=0)return i;}return -1;}
+    function makeValidMarketDate(year,month,day){
+      if(!Number.isInteger(year)||!Number.isInteger(month)||!Number.isInteger(day))return null;
+      const date=new Date(Date.UTC(year,month-1,day));
+      return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day?date:null;
+    }
     function parseMarketDate(raw){
-      const value=String(raw||'').trim();let m=value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if(m)return new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3])));
+      const value=String(raw||'').trim();let m=value.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
+      if(m)return makeValidMarketDate(Number(m[1]),Number(m[2]),Number(m[3]));
       m=value.match(/^(\d{8})$/);
-      if(m)return new Date(Date.UTC(Number(value.slice(0,4)),Number(value.slice(4,6))-1,Number(value.slice(6,8))));
+      if(m)return makeValidMarketDate(Number(value.slice(0,4)),Number(value.slice(4,6)),Number(value.slice(6,8)));
       m=value.match(/^(\d{1,2})[-/ ]([A-Za-z]{3}|\d{1,2})[-/ ](\d{2,4})$/);
-      if(m){const month=/^\d+$/.test(m[2])?Number(m[2])-1:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].toLowerCase());let year=Number(m[3]);if(year<100)year+=year>=70?1900:2000;if(month>=0&&month<12)return new Date(Date.UTC(year,month,Number(m[1])));}
+      if(m){
+        const month=/^\d+$/.test(m[2])?Number(m[2]):['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].toLowerCase())+1;
+        let year=Number(m[3]);if(year<100)year+=year>=70?1900:2000;
+        return makeValidMarketDate(year,month,Number(m[1]));
+      }
       return null;
     }
     function marketDateISO(date){return date.toISOString().slice(0,10);}
@@ -1523,14 +1535,27 @@
       const today=Date.parse(todayISO+'T00:00:00Z');
       return Math.floor((today-date.getTime())/86400000);
     }
-    function csvPrice(value){const n=Number(String(value||'').replace(/,/g,'').trim());return Number.isFinite(n)&&n>0?n:null;}
+    function csvNumber(value){
+      const raw=String(value??'').trim().replace(/,/g,'').replace(/%/g,'');
+      if(!raw||['-','--','—','NA','N/A','NULL'].includes(raw.toUpperCase()))return null;
+      const n=Number(raw);return Number.isFinite(n)?n:null;
+    }
+    function csvPrice(value){const n=csvNumber(value);return n!==null&&n>0?n:null;}
     function normalizedCompanyName(value){return String(value||'').toLowerCase().replace(/&/g,'and').replace(/\b(limited|ltd|company|co|corporation|corp|india)\b/g,'').replace(/[^a-z0-9]/g,'');}
     function matchCompanySymbol(rawSymbol,rawName,exchange){
       const symbol=String(rawSymbol||'').trim().toUpperCase();
       if(companies.some(c=>c.symbol===symbol))return symbol;
       if(exchange==='BSE'||rawName){
         const target=normalizedCompanyName(rawName);
-        if(target){const match=companies.find(c=>{const candidate=normalizedCompanyName(c.name);return candidate===target||candidate.startsWith(target)||target.startsWith(candidate);});if(match)return match.symbol;}
+        if(target){
+          const exact=companies.filter(c=>normalizedCompanyName(c.name)===target);
+          if(exact.length===1)return exact[0].symbol;
+          const partial=target.length>=12?companies.filter(c=>{
+            const candidate=normalizedCompanyName(c.name);
+            return candidate.length>=12&&(candidate.startsWith(target)||target.startsWith(candidate));
+          }):[];
+          if(partial.length===1)return partial[0].symbol;
+        }
       }
       return '';
     }
@@ -1549,12 +1574,19 @@
         if(!fileDate)fileDate=d;
         if(marketDateISO(d)!==marketDateISO(fileDate))throw new Error('Please import one trading date per CSV file.');
         const series=seriesCol>=0?String(r[seriesCol]||'').trim().toUpperCase():'';
-        if(exchange==='NSE'&&series&&series!=='EQ')continue;
+        const nseCashEquitySeries=new Set(['EQ','BE','BZ','SM','ST','SZ','E1']);
+        if(exchange==='NSE'&&series&&!nseCashEquitySeries.has(series))continue;
         const rawSymbol=String(r[symbolCol]||'').trim().toUpperCase(),rawName=nameCol>=0?String(r[nameCol]||'').trim():'';
         const symbol=matchCompanySymbol(rawSymbol,rawName,exchange)||(exchange==='BSE'&&/^\d{5,6}$/.test(rawSymbol)?rawSymbol:(exchange==='NSE'&&/^[A-Z0-9&._-]{1,30}$/.test(rawSymbol)?rawSymbol:'')),close=csvPrice(r[closeCol]);
         if(!symbol||!close)continue;
-        const prevClose=prevCol>=0?csvPrice(r[prevCol]):null,change=prevClose!==null?close-prevClose:null,changePercent=prevClose?change/prevClose*100:null;
-        quotes.set(marketQuoteKey(exchange,symbol),{price:close,previousClose:prevClose,change,changePercent,exchange,date:marketDateISO(fileDate),time:marketDateISO(fileDate),source:exchange+' official historical equity bhavcopy',error:false});
+        const prevClose=prevCol>=0?csvPrice(r[prevCol]):null,change=prevClose!==null?close-prevClose:null,changePercent=prevClose!==null?change/prevClose*100:null;
+        const known=companies.find(company=>company.symbol===symbol);
+        const name=known?.name||rawName||symbol;
+        quotes.set(marketQuoteKey(exchange,symbol),{
+          price:close,previousClose:prevClose,change,changePercent,exchange,symbol,name,
+          sector:known?.sector||'Other',type:'equity',date:marketDateISO(fileDate),
+          time:marketDateISO(fileDate),source:exchange+' official historical equity bhavcopy',error:false
+        });
         matched++;
       }
       if(!fileDate)throw new Error('No valid trading date found in this CSV.');
@@ -1583,11 +1615,11 @@
         if((exchange==='NSE'&&!isNifty)||(exchange==='BSE'&&!isSensex))continue;
         const close=csvPrice(r[closeCol]);if(!close)continue;
         let previous=prevCol>=0?csvPrice(r[prevCol]):null;
-        const pointChange=changeCol>=0?Number(String(r[changeCol]||'').replace(/,/g,'').trim()):NaN;
-        if(previous===null&&Number.isFinite(pointChange))previous=close-pointChange;
-        const change=previous!==null?close-previous:(Number.isFinite(pointChange)?pointChange:null);
-        let changePercent=previous?change/previous*100:null;
-        if(changePercent===null&&pctCol>=0){const pc=Number(String(r[pctCol]||'').replace(/[% ,]/g,'').trim());if(Number.isFinite(pc))changePercent=pc;}
+        const pointChange=changeCol>=0?csvNumber(r[changeCol]):null;
+        if(previous===null&&pointChange!==null)previous=close-pointChange;
+        const change=previous!==null?close-previous:pointChange;
+        let changePercent=previous!==null&&previous>0&&change!==null?change/previous*100:null;
+        if(changePercent===null&&pctCol>=0)changePercent=csvNumber(r[pctCol]);
         const symbol=exchange==='NSE'?'^NSEI':'^BSESN';
         quotes.set(indexQuoteKey(symbol),{price:close,previousClose:previous,change,changePercent,exchange,date:marketDateISO(fileDate),time:marketDateISO(fileDate),source:exchange+' official historical index CSV',error:false});
       }
@@ -1803,21 +1835,27 @@
           const exchange=String(item.exchange||'').toUpperCase();
           const symbol=String(item.symbol||'').trim().toUpperCase();
           const type=String(item.type||'').toLowerCase();
+          const feedIndexName=csvNorm(item.name||'');
+          const sensexNameOk=!feedIndexName||['sensex','bsesensex','spbsesensex'].includes(feedIndexName);
+          const niftyNameOk=!feedIndexName||['nifty50','nifty50index'].includes(feedIndexName);
           const correctIndex=type==='index'&&(
-            (key==='INDEX:^BSESN'&&exchange==='BSE'&&symbol==='^BSESN')||
-            (key==='INDEX:^NSEI'&&exchange==='NSE'&&symbol==='^NSEI')
+            (key==='INDEX:^BSESN'&&exchange==='BSE'&&symbol==='^BSESN'&&sensexNameOk)||
+            (key==='INDEX:^NSEI'&&exchange==='NSE'&&symbol==='^NSEI'&&niftyNameOk)
           );
           const correctEquity=type==='equity'&&
             (exchange==='NSE'||exchange==='BSE')&&symbol.length>0&&key===exchange+':'+symbol;
           if(!Number.isFinite(price)||price<=0||date!==feed.dataDate||(!correctIndex&&!correctEquity))continue;
           const existing=quoteCache.get(key);
           if(existing&&existing.date&&existing.date>date)continue;
+          const previousRaw=item.previousClose===null||item.previousClose===undefined?null:csvNumber(item.previousClose);
+          const changeRaw=item.change===null||item.change===undefined?null:csvNumber(item.change);
+          const pctRaw=item.changePercent===null||item.changePercent===undefined?null:csvNumber(item.changePercent);
+          const previousClose=previousRaw!==null&&previousRaw>0?previousRaw:null;
+          const change=previousClose!==null?price-previousClose:changeRaw;
+          const changePercent=previousClose!==null&&change!==null?change/previousClose*100:pctRaw;
           quoteCache.set(key,{
-            price,
-            previousClose:item.previousClose===null?null:Number(item.previousClose),
-            change:item.change===null?null:Number(item.change),
-            changePercent:item.changePercent===null?null:Number(item.changePercent),
-            exchange:String(item.exchange||''),type:String(item.type||''),name:String(item.name||item.symbol||''),symbol:String(item.symbol||''),date,time:date,
+            price,previousClose,change,changePercent,
+            exchange,type,name:String(item.name||item.symbol||''),symbol,date,time:date,
             source:String(item.source||'Official historical exchange report'),error:false
           });
           loaded++;
@@ -1853,7 +1891,10 @@
       status.textContent='Reading '+file.name+'…';status.style.color='#aab6cb';
       try{
         const text=await file.text(),result=type==='index'?importIndexCsv(text,exchange):importEquityCsv(text,exchange);
-        if(type==='equity')for(const key of [...quoteCache.keys()])if(key.startsWith(exchange+':'))quoteCache.delete(key);
+        if(type==='equity'){
+          for(const key of [...quoteCache.keys()])if(key.startsWith(exchange+':'))quoteCache.delete(key);
+          mergeExchangeDirectory([...result.quotes.values()]);
+        }
         for(const [key,quote] of result.quotes)quoteCache.set(key,quote);
         accountData.marketDataMeta[exchange+(type==='index'?'Index':'Equity')]=result.date;
         saveUserData();selectedMarketExchange=exchange;$('marketDataExchange').value=exchange;
@@ -2022,11 +2063,19 @@
               if(!response.ok){const detail=response.headers.get('X-Cors-Error')||body?.chart?.error?.description||response.status;throw new Error(String(detail));}
               const result=body?.chart?.result?.[0];
               if(!result)throw new Error(body?.chart?.error?.description||'No daily prices');
-              if(result.meta?.currency&&result.meta.currency!=='INR')throw new Error('Unexpected currency '+result.meta.currency);
+              const meta=result.meta||{};
+              if(String(meta.symbol||'').trim().toUpperCase()!==yahoo.toUpperCase())throw new Error('Historical ticker identity mismatch');
+              if(meta.currency&&meta.currency!=='INR')throw new Error('Unexpected currency '+meta.currency);
               const timestamps=result.timestamp||[],closes=result.indicators?.quote?.[0]?.close||[];
-              const series=timestamps.map((time,i)=>({date:portfolioHistoryDate(time),price:closes[i]==null?NaN:Number(closes[i])}))
-                .filter(point=>Number.isFinite(point.price)&&point.price>0).sort((a,b)=>a.date.localeCompare(b.date));
+              const byDate=new Map();
+              timestamps.forEach((time,i)=>{
+                const date=portfolioHistoryDate(time),price=closes[i]==null?NaN:Number(closes[i]);
+                const parsed=parseMarketDate(date);
+                if(parsed&&marketDateAge(parsed)>=0&&Number.isFinite(price)&&price>0)byDate.set(date,{date,price});
+              });
+              const series=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
               if(!series.length)throw new Error('No daily closing prices');
+              if(marketDateAge(parseMarketDate(series[series.length-1].date))>7)throw new Error('Latest holding history is more than seven days old');
               priceSeries.set(key,series);
             }catch(error){failed.push(symbol+' ('+exchange+')');}
           }));
