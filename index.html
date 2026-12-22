@@ -900,10 +900,12 @@
     let pendingGithubEmail = null;
 
     function getDisplayQuote(exchange,symbol){
-      return quoteCache.get(marketQuoteKey(exchange,symbol))||null;
+      const quote=quoteCache.get(marketQuoteKey(exchange,symbol))||null;
+      return quote&&quoteIsDisplayable(quote)?quote:null;
     }
     function getDisplayIndexQuote(symbol){
-      return quoteCache.get(indexQuoteKey(symbol))||null;
+      const quote=quoteCache.get(indexQuoteKey(symbol))||null;
+      return quote&&quoteIsDisplayable(quote)?quote:null;
     }
     function setAuthMessage(message, type='') {
       const el = $('authMessage'); el.textContent = message || ''; el.className = 'auth-message' + (type ? ' ' + type : '');
@@ -1316,8 +1318,13 @@
             throw new Error(String(detail));
           }
           const result=body?.chart?.result?.[0];
-          if(!result)throw new Error(body?.chart?.error?.description||'No Yahoo historical data returned');
-          if(result.meta?.currency&&result.meta.currency!=='INR')throw new Error('Unexpected history currency '+result.meta.currency);
+          if(!result)throw new Error(body?.chart?.error?.description||'No historical data returned');
+          const historyMeta=result.meta||{};
+          if(String(historyMeta.symbol||'').trim().toUpperCase()!==String(yahooSymbol).trim().toUpperCase())
+            throw new Error('Historical ticker identity mismatch for '+yahooSymbol);
+          if(isIndex&&!isExpectedIndexMetadata(historyMeta,yahooSymbol))
+            throw new Error('Historical data is not for the selected benchmark index');
+          if(historyMeta.currency&&historyMeta.currency!=='INR')throw new Error('Unexpected history currency '+historyMeta.currency);
           const timestamps=result.timestamp||[],q=result.indicators?.quote?.[0]||{};
           points=timestamps.map((time,i)=>({
             date:new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(time*1000)),
@@ -1511,7 +1518,11 @@
       return null;
     }
     function marketDateISO(date){return date.toISOString().slice(0,10);}
-    function marketDateAge(date){const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.floor((today-date.getTime())/86400000);}
+    function marketDateAge(date){
+      const todayISO=indiaClock(new Date()).date;
+      const today=Date.parse(todayISO+'T00:00:00Z');
+      return Math.floor((today-date.getTime())/86400000);
+    }
     function csvPrice(value){const n=Number(String(value||'').replace(/,/g,'').trim());return Number.isFinite(n)&&n>0?n:null;}
     function normalizedCompanyName(value){return String(value||'').toLowerCase().replace(/&/g,'and').replace(/\b(limited|ltd|company|co|corporation|corp|india)\b/g,'').replace(/[^a-z0-9]/g,'');}
     function matchCompanySymbol(rawSymbol,rawName,exchange){
@@ -1606,7 +1617,7 @@
     }
     function renderAdditionalIndices(){
       const target=$('additionalIndexList');if(!target)return;
-      const rows=[...quoteCache.values()].filter(q=>q&&q.type==='index'&&q.exchange==='NSE'&&q.symbol!=='^NSEI'&&Number.isFinite(q.price))
+      const rows=[...quoteCache.values()].filter(q=>q&&q.type==='index'&&q.exchange==='NSE'&&q.symbol!=='^NSEI'&&quoteIsDisplayable(q))
         .sort((a,b)=>String(a.name||a.symbol).localeCompare(String(b.name||b.symbol)));
       if(!rows.length){target.innerHTML='<div class="holding-empty">No additional NSE index records are available in the current snapshot.</div>';return;}
       target.innerHTML='<div class="table-wrap"><table><thead><tr><th>Index</th><th>Close</th><th>Change</th><th>Change %</th><th>Data date</th></tr></thead><tbody>'+
@@ -1615,7 +1626,7 @@
     }
     function refreshQuotes({silent=false}={}){
       renderCompanies();renderTopMovers();renderWatchlist();renderPortfolio();updateWalletDisplays();updateMarketIndexDisplays();renderAdditionalIndices();
-      const quotes=[...quoteCache.values()].filter(q=>q&&!q.error&&Number.isFinite(Number(q.price)));
+      const quotes=[...quoteCache.values()].filter(q=>quoteIsDisplayable(q));
       const unofficial=quotes.filter(q=>q.unofficial).length,official=quotes.length-unofficial;
       const status=$('quoteUpdatedAt');
       if(status)status.textContent=quotes.length?'Loaded '+official+' official/historical quote(s) and '+unofficial+' unofficial external quote feed quote(s).':'No quotes loaded yet. Use Refresh quote feed or import a historical CSV.';
@@ -1634,6 +1645,48 @@
     function yahooQuoteTime(timestamp){
       return timestamp?new Date(timestamp*1000).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'time unavailable';
     }
+    function indiaClock(date=new Date()){
+      const parts=new Intl.DateTimeFormat('en-GB',{
+        timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',
+        weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false
+      }).formatToParts(date);
+      const get=name=>parts.find(part=>part.type===name)?.value||'';
+      return {
+        date:get('year')+'-'+get('month')+'-'+get('day'),
+        weekday:get('weekday'),
+        minuteOfDay:Number(get('hour'))*60+Number(get('minute'))
+      };
+    }
+    function previousWeekdayISO(isoDate){
+      const date=new Date(isoDate+'T00:00:00Z');
+      do{date.setUTCDate(date.getUTCDate()-1);}while(date.getUTCDay()===0||date.getUTCDay()===6);
+      return date.toISOString().slice(0,10);
+    }
+    function liveQuoteTimestampIsFresh(timestamp,nowMs=Date.now()){
+      const stamp=Number(timestamp);
+      if(!Number.isFinite(stamp)||stamp<=0)return false;
+      const age=nowMs-stamp*1000;
+      if(age < -5*60*1000)return false;
+      const now=indiaClock(new Date(nowMs));
+      const quoteDate=yahooQuoteDate(stamp);
+      const weekday=['Mon','Tue','Wed','Thu','Fri'].includes(now.weekday);
+      const inSession=weekday&&now.minuteOfDay>=555&&now.minuteOfDay<=930;
+      if(inSession)return quoteDate===now.date&&age<=30*60*1000;
+      if(weekday&&now.minuteOfDay>930)return quoteDate===now.date&&age<=8*60*60*1000;
+      // Before the open, and on weekends, only the latest prior weekday close is eligible.
+      return quoteDate===previousWeekdayISO(now.date)&&age<=72*60*60*1000;
+    }
+    function quoteIsDisplayable(quote){
+      if(!quote||quote.error||!Number.isFinite(Number(quote.price))||Number(quote.price)<=0)return false;
+      return !quote.unofficial||liveQuoteTimestampIsFresh(quote.timestamp);
+    }
+    function isExpectedIndexMetadata(meta,symbol){
+      const names=[meta?.longName,meta?.shortName,meta?.displayName].filter(Boolean)
+        .map(value=>String(value).toLowerCase().replace(/[^a-z0-9]/g,''));
+      if(symbol==='^BSESN')return names.some(name=>['sensex','bsesensex','spbsesensex'].includes(name));
+      if(symbol==='^NSEI')return names.some(name=>['nifty50','nifty50index','nifty50indexnse'].includes(name));
+      return true;
+    }
     async function fetchLegacyYahooQuote(yahooSymbol){
       // Validate that the response is for the exact exchange ticker requested.
       const endpoint='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(yahooSymbol)+'?range=1d&interval=1d&ts='+Date.now();
@@ -1644,6 +1697,8 @@
       if(!meta)throw new Error('No quote returned');
       const returnedSymbol=String(meta.symbol||'').trim().toUpperCase();
       if(!returnedSymbol||returnedSymbol!==String(yahooSymbol).trim().toUpperCase())throw new Error('Ticker identity mismatch for '+yahooSymbol);
+      if(yahooSymbol==='^BSESN'&&!isExpectedIndexMetadata(meta,'^BSESN'))throw new Error('The returned instrument is not the main SENSEX index');
+      if(yahooSymbol==='^NSEI'&&!isExpectedIndexMetadata(meta,'^NSEI'))throw new Error('The returned instrument is not NIFTY 50');
       if(meta.currency&&meta.currency!=='INR')throw new Error('Unexpected currency '+meta.currency);
       const quote=result.indicators?.quote?.[0]||{},timestamps=result.timestamp||[],last=timestamps.length-1;
       const timestamp=Number(meta.regularMarketTime||timestamps[last]||0);
@@ -1694,7 +1749,10 @@
           const batch=items.slice(start,start+8);
           await Promise.all(batch.map(async item=>{
             const existing=quoteCache.get(item.key);
-            if(existing&&!existing.unofficial&&!existing.error&&Number.isFinite(Number(existing.price)))return;
+            // A dated CSV/snapshot is historical, not a live quote. Only an explicitly
+            // verified real-time source may prevent the current quote request.
+            if(existing&&(existing.licensedRealtime===true||existing.verifiedRealtime===true)&&
+              !existing.error&&Number.isFinite(Number(existing.price)))return;
             try{
               const quote=await fetchLegacyYahooQuote(item.yahoo);
               quoteCache.set(item.key,{...quote,exchange:item.exchange,type:item.type,symbol:item.symbol,name:item.name,
@@ -1742,7 +1800,16 @@
         let loaded=0;
         for(const item of feed.quotes){
           const price=Number(item.price),date=String(item.date||feed.dataDate),key=String(item.key||'');
-          if(!Number.isFinite(price)||price<=0||date!==feed.dataDate||!/^(NSE|BSE|INDEX):/.test(key))continue;
+          const exchange=String(item.exchange||'').toUpperCase();
+          const symbol=String(item.symbol||'').trim().toUpperCase();
+          const type=String(item.type||'').toLowerCase();
+          const correctIndex=type==='index'&&(
+            (key==='INDEX:^BSESN'&&exchange==='BSE'&&symbol==='^BSESN')||
+            (key==='INDEX:^NSEI'&&exchange==='NSE'&&symbol==='^NSEI')
+          );
+          const correctEquity=type==='equity'&&
+            (exchange==='NSE'||exchange==='BSE')&&symbol.length>0&&key===exchange+':'+symbol;
+          if(!Number.isFinite(price)||price<=0||date!==feed.dataDate||(!correctIndex&&!correctEquity))continue;
           const existing=quoteCache.get(key);
           if(existing&&existing.date&&existing.date>date)continue;
           quoteCache.set(key,{
