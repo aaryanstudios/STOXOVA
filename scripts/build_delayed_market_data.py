@@ -157,7 +157,10 @@ def index(payload,exchange,name,d):
     chosen=None
     for r in rr:
         n=get(r,("Index Name","IndexName","Index","Index_Name"))
-        if n and name.lower().replace(" ","") not in n.lower().replace(" ",""): continue
+        if name.upper()=="SENSEX":
+            # Match the benchmark only; do not mistake SENSEX 50/NEXT 50/100/TRI for SENSEX.
+            if norm(n) not in {"sensex","bsesensex","spbsesensex"}: continue
+        elif n and name.lower().replace(" ","") not in n.lower().replace(" ",""): continue
         dt=parsedate(get(r,("Index Date","Date","HistoricalDate","Trade Date")))
         if dt and dt!=d: continue
         chosen=r; break
