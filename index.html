@@ -516,7 +516,7 @@
         <div class="page-intro"><div><h2>Welcome to FinSim India</h2><p>Your virtual workspace is ready. Explore Indian companies and save the ones you want to follow.</p></div><span class="tag">PERSONAL WORKSPACE</span></div>
         <div class="grid-four">
           <div class="stat"><div class="stat-label">Total invested <span class="stat-icon">₹</span></div><div class="stat-value" id="investedValue">₹0</div><div class="stat-help">Cost of open holdings</div></div>
-          <div class="stat"><div class="stat-label">Current value <span class="stat-icon">◈</span></div><div class="stat-value" id="accountValue">₹0</div><div class="stat-help">Imported historical close or manual fallback</div></div>
+          <div class="stat"><div class="stat-label">Current value <span class="stat-icon">◈</span></div><div class="stat-value" id="accountValue">₹0</div><div class="stat-help">Recent quote or manual price; otherwise cost basis</div></div>
           <div class="stat"><div class="stat-label">Unrealized P/L <span class="stat-icon">↗</span></div><div class="stat-value" id="pnlValue">₹0</div><div class="stat-help">Open holdings only</div></div>
           <div class="stat"><div class="stat-label">Realized P/L <span class="stat-icon">✓</span></div><div class="stat-value" id="realizedHomeValue">₹0</div><div class="stat-help">Sales plus dividends, less charges</div></div>
         </div>
@@ -620,7 +620,7 @@
         <div class="page-intro"><div><h2>Your portfolio</h2><p>Record completed investments from your broker. FinSim does not place exchange orders.</p></div></div>
         <div class="grid-four">
           <div class="stat"><div class="stat-label">Total invested <span class="stat-icon">₹</span></div><div class="stat-value" id="portfolioCost">₹0</div><div class="stat-help">Cost of open holdings</div></div>
-          <div class="stat"><div class="stat-label">Current value <span class="stat-icon">◈</span></div><div class="stat-value" id="portfolioMarket">₹0</div><div class="stat-help">Imported historical close or manual fallback</div></div>
+          <div class="stat"><div class="stat-label">Current value <span class="stat-icon">◈</span></div><div class="stat-value" id="portfolioMarket">₹0</div><div class="stat-help">Recent quote or manual price; otherwise cost basis</div></div>
           <div class="stat"><div class="stat-label">Unrealized P/L <span class="stat-icon">↗</span></div><div class="stat-value" id="portfolioPnl">₹0</div><div class="stat-help" id="portfolioPnlPct">0.00% return</div></div>
           <div class="stat"><div class="stat-label">Realized P/L <span class="stat-icon">✓</span></div><div class="stat-value" id="portfolioRealized">₹0</div><div class="stat-help">Includes recorded dividends</div></div>
         </div>
@@ -2113,6 +2113,15 @@
     }else window.addEventListener('resize',drawPortfolioPerformance);
 
     function portfolioKey(exchange,symbol) { return exchange + ':' + symbol.toUpperCase(); }
+    function quoteIsSuitableForPortfolio(quote){
+      if(!quote||!quoteIsDisplayable(quote))return false;
+      if(quote.unofficial)return liveQuoteTimestampIsFresh(quote.timestamp);
+      const date=parseMarketDate(quote.date);
+      if(!date)return false;
+      const age=marketDateAge(date);
+      // A 31+ day historical snapshot is useful for charts, not today's holding value.
+      return age>=0&&age<=7;
+    }
     function calculatePortfolio() {
       const ordered = [...accountData.transactions].sort((a,b) => String(a.date).localeCompare(String(b.date)) || Number(a.createdAt||0)-Number(b.createdAt||0));
       const positions = new Map();
@@ -2140,12 +2149,15 @@
         const avg = quantity ? cost/quantity : 0;
         const current = Number(accountData.prices[portfolioKey(p.exchange,p.symbol)]);
         const displayQuote = getDisplayQuote(p.exchange,p.symbol);
-        const hasImportedPrice = !!(displayQuote && !displayQuote.simulated && !displayQuote.error && Number.isFinite(displayQuote.price) && displayQuote.price > 0);
-        const hasSimulationPrice = !!(displayQuote && displayQuote.simulated && Number.isFinite(displayQuote.price) && displayQuote.price > 0);
+        const hasImportedPrice = !!(displayQuote && !displayQuote.simulated && quoteIsSuitableForPortfolio(displayQuote));
+        const hasSimulationPrice = !!(displayQuote && displayQuote.simulated && quoteIsSuitableForPortfolio(displayQuote));
         const hasManualPrice = Number.isFinite(current) && current > 0;
         const hasMarketPrice = hasImportedPrice || hasSimulationPrice;
         const marketPrice = hasMarketPrice ? displayQuote.price : (hasManualPrice ? current : avg);
-        return {...p,quantity,cost,averageCost:avg,marketPrice,marketValue:quantity*marketPrice,unrealized:quantity*(marketPrice-avg),hasManualPrice,hasImportedPrice,hasSimulationPrice,priceDate:hasImportedPrice?displayQuote.date:null};
+        const priceSourceLabel = hasMarketPrice
+          ? (displayQuote.unofficial ? 'Quote snapshot · '+(displayQuote.time||displayQuote.date||'time unavailable') : 'Recent historical close · '+displayQuote.date)
+          : (hasManualPrice ? 'Manual price mark' : 'Cost-basis fallback · no recent quote');
+        return {...p,quantity,cost,averageCost:avg,marketPrice,marketValue:quantity*marketPrice,unrealized:quantity*(marketPrice-avg),hasManualPrice,hasImportedPrice,hasSimulationPrice,priceDate:hasImportedPrice?displayQuote.date:null,priceSourceLabel};
       }).filter(p => p.quantity > 0.0000001);
       return {rows,realized,dividends,totalRealized:realized+dividends};
     }
@@ -2176,7 +2188,7 @@
         $('portfolioHoldings').innerHTML='<table><thead><tr><th>Company / Symbol</th><th>Exchange</th><th>Quantity</th><th>Avg. cost</th><th>Current price (₹)</th><th>Market value</th><th>Unrealized P/L</th></tr></thead><tbody>'+
           summary.rows.map(p=>{
             const company=companies.find(c=>c.symbol===p.symbol);
-            return '<tr class="clickable-data-row" data-stock-symbol="'+escapeHtml(p.symbol)+'" data-stock-exchange="'+escapeHtml(p.exchange)+'" tabindex="0" role="button" aria-label="View '+escapeHtml(company?company.name:p.symbol)+' details"><td><strong>'+escapeHtml(company?company.name:p.symbol)+'</strong><br><small class="muted">'+escapeHtml(p.symbol)+'</small></td><td><span class="tag">'+escapeHtml(p.exchange)+'</span></td><td>'+p.quantity+'</td><td>'+formatINR(p.averageCost)+'</td><td>'+(p.hasImportedPrice?'<strong>'+formatINR(p.marketPrice)+'</strong><br><small class="muted">Official historical close · '+escapeHtml(p.priceDate)+'</small>':(p.hasSimulationPrice?'<strong>'+formatINR(p.marketPrice)+'</strong><br><small class="muted">SIMULATED · moving price</small>':'<input class="price-edit" type="number" min="0.01" step="0.01" placeholder="'+p.averageCost.toFixed(2)+'" value="'+(p.hasManualPrice?p.marketPrice:'')+'" data-price-key="'+escapeHtml(portfolioKey(p.exchange,p.symbol))+'" aria-label="Manual current price for '+escapeHtml(p.symbol)+' on '+escapeHtml(p.exchange)+'">'))+'</td><td>'+formatINR(p.marketValue)+'</td><td class="'+(p.unrealized>=0?'pnl-positive':'pnl-negative')+'">'+(p.unrealized>0?'+':'')+formatINR(p.unrealized)+'</td></tr>';
+            return '<tr class="clickable-data-row" data-stock-symbol="'+escapeHtml(p.symbol)+'" data-stock-exchange="'+escapeHtml(p.exchange)+'" tabindex="0" role="button" aria-label="View '+escapeHtml(company?company.name:p.symbol)+' details"><td><strong>'+escapeHtml(company?company.name:p.symbol)+'</strong><br><small class="muted">'+escapeHtml(p.symbol)+'</small></td><td><span class="tag">'+escapeHtml(p.exchange)+'</span></td><td>'+p.quantity+'</td><td>'+formatINR(p.averageCost)+'</td><td>'+(p.hasImportedPrice?'<strong>'+formatINR(p.marketPrice)+'</strong><br><small class="muted">'+escapeHtml(p.priceSourceLabel)+'</small>':(p.hasSimulationPrice?'<strong>'+formatINR(p.marketPrice)+'</strong><br><small class="muted">'+escapeHtml(p.priceSourceLabel)+'</small>':'<input class="price-edit" type="number" min="0.01" step="0.01" placeholder="'+p.averageCost.toFixed(2)+'" value="'+(p.hasManualPrice?p.marketPrice:'')+'" data-price-key="'+escapeHtml(portfolioKey(p.exchange,p.symbol))+'" aria-label="Manual current price for '+escapeHtml(p.symbol)+' on '+escapeHtml(p.exchange)+'"><br><small class="muted">'+escapeHtml(p.priceSourceLabel)+'</small>'))+'</td><td>'+formatINR(p.marketValue)+'</td><td class="'+(p.unrealized>=0?'pnl-positive':'pnl-negative')+'">'+(p.unrealized>0?'+':'')+formatINR(p.unrealized)+'</td></tr>';
           }).join('')+'</tbody></table>';
       }
       const txs=[...accountData.transactions].sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.createdAt||0)-Number(a.createdAt||0));
