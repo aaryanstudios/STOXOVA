@@ -1705,8 +1705,9 @@
       const inSession=weekday&&now.minuteOfDay>=555&&now.minuteOfDay<=930;
       if(inSession)return quoteDate===now.date&&age<=30*60*1000;
       if(weekday&&now.minuteOfDay>930)return quoteDate===now.date&&age<=8*60*60*1000;
-      // Before the open, and on weekends, only the latest prior weekday close is eligible.
-      return quoteDate===previousWeekdayISO(now.date)&&age<=72*60*60*1000;
+      // Before the open, weekends and exchange holidays can have longer gaps.
+      // Permit only a recent prior session close; the timestamp remains visible.
+      return age<=96*60*60*1000;
     }
     function quoteIsDisplayable(quote){
       if(!quote||quote.error||!Number.isFinite(Number(quote.price))||Number(quote.price)<=0)return false;
@@ -1740,18 +1741,8 @@
       // session, reject cached values older than four days rather than showing
       // them as current. This errs on the side of hiding a stale value.
       const now=Date.now();
-      const ageMs=now-timestamp*1000;
-      if(ageMs < -5*60*1000)throw new Error('Quote timestamp is in the future');
-      const indiaParts=new Intl.DateTimeFormat('en-GB',{
-        timeZone:'Asia/Kolkata',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false
-      }).formatToParts(new Date(now));
-      const part=name=>indiaParts.find(p=>p.type===name)?.value||'';
-      const weekday=part('weekday');
-      const minuteOfDay=Number(part('hour'))*60+Number(part('minute'));
-      const weekdaySession=['Mon','Tue','Wed','Thu','Fri'].includes(weekday);
-      const marketSession=weekdaySession&&minuteOfDay>=555&&minuteOfDay<=930;
-      const maxAge=marketSession?30*60*1000:96*60*60*1000;
-      if(ageMs>maxAge)throw new Error('Quote is stale ('+Math.floor(ageMs/60000)+' minutes old)');
+      if(!liveQuoteTimestampIsFresh(timestamp,now))
+        throw new Error('Quote is stale or does not match the current India market session ('+yahooQuoteTime(timestamp)+')');
 
       const price=Number(meta.regularMarketPrice),previousClose=Number(meta.chartPreviousClose??meta.previousClose);
       if(!Number.isFinite(price)||price<=0||!Number.isFinite(previousClose)||previousClose<=0)throw new Error('Required price fields missing');
