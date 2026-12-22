@@ -1708,7 +1708,11 @@
       const weekday=['Mon','Tue','Wed','Thu','Fri'].includes(now.weekday);
       const inSession=weekday&&now.minuteOfDay>=555&&now.minuteOfDay<=930;
       if(inSession)return quoteDate===now.date&&age<=30*60*1000;
-      if(weekday&&now.minuteOfDay>930)return quoteDate===now.date&&age<=8*60*60*1000;
+      // After the 15:30 IST close, do not keep an intraday quote from the
+      // morning on screen for the rest of the day. Only accept a same-day
+      // closing/near-close observation for a short grace period; otherwise
+      // hide it rather than presenting an old intraday level as today's close.
+      if(weekday&&now.minuteOfDay>930)return quoteDate===now.date&&age<=90*60*1000;
       // Before the open, weekends and exchange holidays can have longer gaps.
       // Permit only a recent prior session close; the timestamp remains visible.
       return age<=96*60*60*1000;
