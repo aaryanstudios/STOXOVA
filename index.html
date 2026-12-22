@@ -1497,8 +1497,7 @@
           }).join('')+'</tbody></table>';
       }
       const status=$('moversUpdatedAt');
-      const unofficialCount=available.filter(item=>item.quote.unofficial).length;
-      if(status)status.textContent=available.length?'Showing '+ranked.length+' of '+available.length+' '+selectedMarketExchange+' shares · '+(unofficialCount?'includes '+unofficialCount+' unofficial external quote feed quote(s)':'exchange historical quotes')+'.':'Waiting for market prices.';
+      if(status)status.textContent=available.length?'Showing '+ranked.length+' of '+available.length+' '+selectedMarketExchange+' shares · quote dates are shown in the table.':'Waiting for market prices.';
     }
     function csvRows(text) {
       const rows=[];let row=[],field='',quoted=false;
@@ -1777,10 +1776,11 @@
           const batch=items.slice(start,start+8);
           await Promise.all(batch.map(async item=>{
             const existing=quoteCache.get(item.key);
-            // A dated CSV/snapshot is historical, not a live quote. Only an explicitly
-            // verified real-time source may prevent the current quote request.
-            if(existing&&(existing.licensedRealtime===true||existing.verifiedRealtime===true)&&
-              !existing.error&&Number.isFinite(Number(existing.price)))return;
+            // Preserve exchange-imported and validated snapshot records. The automatic
+            // fallback must never overwrite a quote already supplied by an exchange file,
+            // especially the main SENSEX/NIFTY index records.
+            if(existing&&existing.unofficial!==true&&!existing.error&&
+              Number.isFinite(Number(existing.price))&&Number(existing.price)>0)return;
             try{
               const quote=await fetchLegacyYahooQuote(item.yahoo);
               quoteCache.set(item.key,{...quote,exchange:item.exchange,type:item.type,symbol:item.symbol,name:item.name,
@@ -1797,9 +1797,9 @@
         if(loaded||removedStale)refreshQuotes({silent:true});
         updatePortfolioPerformanceLiveMark();
         const cached=[...quoteCache.values()].filter(q=>q&&q.unofficial&&quoteIsDisplayable(q)).length;
-        const message=loaded+' quote(s) updated · '+cached+' external quotes available · '+failed+' request(s) unavailable · '+removedStale+' stale quote(s) hidden. Quotes older than the freshness limit are not displayed.';
+        const message=loaded+' automatic quote(s) updated · '+cached+' available · '+failed+' request(s) unavailable · '+removedStale+' stale quote(s) hidden.';
         if(status){status.textContent=message+' Checked '+new Date().toLocaleTimeString('en-IN')+'.';status.style.color=cached?'#e8bd78':'#aab6cb';}
-        if(!silent)showToast(loaded?'Updated '+loaded+' external quotes. They are unofficial and may be delayed.':'No new external quotes returned. Try again later.');
+        if(!silent)showToast(loaded?'Automatic quotes refreshed.':'No new automatic quotes returned. Try again later.');
         return loaded>0||cached>0;
       }finally{legacyQuoteFetchRunning=false;}
     }
@@ -2026,7 +2026,7 @@
       $('portfolioPerformancePnl').className=point.totalPnl>=0?'pnl-positive':'pnl-negative';
       $('portfolioPerformanceDate').textContent='Live · '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
       const meta=$('portfolioPerformanceMeta');if(meta)meta.textContent=portfolioPerformanceSeries.length+' points · latest holding quotes';
-      setPortfolioPerformanceStatus('Latest portfolio value marked from '+held+' holding quote(s) at '+now.toLocaleTimeString('en-IN')+'. external quotes are unofficial and may be delayed; updates run while this page is open.','good');
+      setPortfolioPerformanceStatus('Latest portfolio value marked from '+held+' available holding quote(s) at '+now.toLocaleTimeString('en-IN')+'. Quote availability and timestamps depend on the selected data source.','good');
       return true;
     }
     async function loadPortfolioPerformance({force=false,silent=true}={}){
