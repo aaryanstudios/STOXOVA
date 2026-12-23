@@ -1717,8 +1717,10 @@
       return age<=96*60*60*1000;
     }
     function quoteIsDisplayable(quote){
-      if(!quote||quote.error||!Number.isFinite(Number(quote.price))||Number(quote.price)<=0)return false;
-      return !quote.unofficial||liveQuoteTimestampIsFresh(quote.timestamp);
+      // Only show authorised/imported quote records in the public website.
+      // Yahoo-derived values are not licensed for redistribution, even when fresh.
+      if(!quote||quote.error||quote.unofficial||!Number.isFinite(Number(quote.price))||Number(quote.price)<=0)return false;
+      return true;
     }
     function isExpectedIndexMetadata(meta,symbol){
       const names=[meta?.longName,meta?.shortName,meta?.displayName].filter(Boolean)
@@ -1761,54 +1763,13 @@
         timestamp,time:yahooQuoteTime(timestamp),date:yahooQuoteDate(timestamp),currency:meta.currency||'INR'};
     }
     async function loadLegacyYahooQuotes({silent=false}={}){
-      if(!currentUser||currentUser.isGuest||legacyQuoteFetchRunning)return false;
-      legacyQuoteFetchRunning=true;
-      const exchange=selectedMarketExchange,status=$('legacyQuoteStatus');
-      if(status)status.textContent='Fetching earlier automatic external quotes for '+exchange+'…';
-      const items=[
-        {key:indexQuoteKey('^NSEI'),yahoo:'^NSEI',symbol:'^NSEI',name:'NIFTY 50',type:'index',exchange:'NSE'},
-        {key:indexQuoteKey('^BSESN'),yahoo:'^BSESN',symbol:'^BSESN',name:'SENSEX',type:'index',exchange:'BSE'},
-        ...companies.filter(company=>legacyNiftySymbols.has(company.symbol)).map(company=>({
-          key:marketQuoteKey(exchange,company.symbol),yahoo:yahooSymbolFor(exchange,company.symbol),
-          symbol:company.symbol,name:company.name,type:'equity',exchange
-        }))
-      ];
-      let loaded=0,failed=0,removedStale=0;
-      try{
-        for(let start=0;start<items.length;start+=8){
-          const batch=items.slice(start,start+8);
-          await Promise.all(batch.map(async item=>{
-            const existing=quoteCache.get(item.key);
-            // Preserve exchange-imported and validated snapshot records. The automatic
-            // fallback must never overwrite a quote already supplied by an exchange file,
-            // especially the main SENSEX/NIFTY index records.
-            if(existing&&existing.unofficial!==true&&!existing.error&&
-              Number.isFinite(Number(existing.price))&&Number(existing.price)>0)return;
-            try{
-              const quote=await fetchLegacyYahooQuote(item.yahoo);
-              quoteCache.set(item.key,{...quote,exchange:item.exchange,type:item.type,symbol:item.symbol,name:item.name,
-                source:'external quote feed chart feed via CORS relay',unofficial:true,error:false});
-              loaded++;
-            }catch(_){
-              failed++;
-              // Do not leave yesterday's or a mismatched quote visible after a failed refresh.
-              if(existing&&existing.unofficial){quoteCache.delete(item.key);removedStale++;}
-            }
-          }));
-        }
-        if(loaded){accountData.marketDataMeta.YahooFinance=yahooQuoteTime(Date.now()/1000);saveUserData();}
-        if(loaded||removedStale)refreshQuotes({silent:true});
-        updatePortfolioPerformanceLiveMark();
-        const cached=[...quoteCache.values()].filter(q=>q&&q.unofficial&&quoteIsDisplayable(q)).length;
-        const message=loaded+' automatic quote(s) updated · '+cached+' available · '+failed+' request(s) unavailable · '+removedStale+' stale quote(s) hidden.';
-        if(status){status.textContent=message+' Checked '+new Date().toLocaleTimeString('en-IN')+'.';status.style.color=cached?'#e8bd78':'#aab6cb';}
-        if(!silent)showToast(loaded?'Automatic quotes refreshed.':'No new automatic quotes returned. Try again later.');
-        return loaded>0||cached>0;
-      }finally{legacyQuoteFetchRunning=false;}
+      const status=$('legacyQuoteStatus');
+      if(status)status.textContent='Unofficial Yahoo-derived quotes are disabled on this public site. Connect an exchange-authorised NSE/BSE data provider to display verified automatic prices.';
+      return false;
     }
     function scheduleLegacyQuoteChecks(){
       if(legacyQuoteTimer)clearInterval(legacyQuoteTimer);
-      legacyQuoteTimer=setInterval(()=>{if(currentUser&&!document.hidden)loadLegacyYahooQuotes({silent:true});},5*60*1000);
+      legacyQuoteTimer=null;
     }
 
     async function loadDelayedMarketQuotes({silent=false}={}){
