@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "status": "awaiting_authorization",
-  "message": "Automatic delayed quotes are not enabled. Confirm the required exchange data-sharing rights, then enable repository variable FINSIM_MARKET_DATA_AUTHORIZED=true.",
+  "publicDisplayRightsConfirmed": false,
+  "message": "No shared market snapshot has been published. Import official NSE equity, BSE equity, NIFTY 50 index and SENSEX index CSV files for one common trading date, at least 30 calendar days old. Publish only after written public-display and redistribution permission has been confirmed.",
   "dataDate": null,
   "lagDays": null,
   "quoteCount": 0,
