@@ -1708,10 +1708,12 @@
       const weekday=['Mon','Tue','Wed','Thu','Fri'].includes(now.weekday);
       const inSession=weekday&&now.minuteOfDay>=555&&now.minuteOfDay<=930;
       if(inSession)return quoteDate===now.date&&age<=30*60*1000;
-      // Outside the trading session, keep the most recent valid observation
-      // visible for up to four days. The quote's actual timestamp is displayed,
-      // so an after-hours or holiday value is not misrepresented as a live tick.
-      // During the session above, the stricter same-day / 30-minute rule applies.
+      // After the 15:30 IST close, keep a same-day quote only for a short
+      // grace period. This avoids presenting an early or stale intraday reading
+      // as the final closing value when the provider has not published the close.
+      if(weekday&&now.minuteOfDay>930)return quoteDate===now.date&&age<=90*60*1000;
+      // Before the open, weekends and exchange holidays can have longer gaps.
+      // Permit only a recent prior-session observation and retain its timestamp.
       return age<=96*60*60*1000;
     }
     function quoteIsDisplayable(quote){
