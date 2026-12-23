@@ -1631,7 +1631,7 @@
       const quotes=[...quoteCache.values()].filter(q=>quoteIsDisplayable(q));
       const unofficial=quotes.filter(q=>q.unofficial).length,official=quotes.length-unofficial;
       const status=$('quoteUpdatedAt');
-      if(status)status.textContent=quotes.length?'Loaded '+official+' official/historical quote(s) and '+unofficial+' unofficial external quote feed quote(s).':'No shared quotes loaded yet. Load the published snapshot or import official CSV files.';
+      if(status)status.textContent=quotes.length?'Loaded '+quotes.length+' validated quote record(s).':'No shared quotes loaded yet. Load the published snapshot or import official CSV files.';
       if(!silent&&!quotes.length)showToast('No quotes could be loaded. Try Load shared quote file or import an exchange CSV.');
     }
 
@@ -1650,7 +1650,7 @@
         const feedUrl=new URL('data/market-quotes.json',document.baseURI);
         feedUrl.searchParams.set('refresh',String(Date.now()));
         const response=await fetch(feedUrl.toString(),{cache:'no-store'});
-        if(!response.ok)throw new Error('The automatic quote file is not available yet.');
+        if(!response.ok)throw new Error('The shared market-data file is not available yet.');
         const feed=await response.json();
         if(feed.status!=='ok')throw new Error(feed.message||'No shared market snapshot has been published yet.');
         if(feed.publicDisplayRightsConfirmed!==true)throw new Error('This shared file is not marked as cleared for public display. Do not publish exchange data until written redistribution permission has been verified.');
@@ -1691,7 +1691,7 @@
           });
           loaded++;
         }
-        if(!loaded)throw new Error('No usable share or index quotes were found in the automatic data file.');
+        if(!loaded)throw new Error('No usable share or index quotes were found in the shared data file.');
         refreshQuotes({silent:true});
         const equityRows=feed.quotes.filter(q=>q.type==='equity'),nseCount=equityRows.filter(q=>q.exchange==='NSE').length,bseCount=equityRows.filter(q=>q.exchange==='BSE').length;
         $('marketSnapshotState').textContent='Verified historical snapshot available · '+feed.dataDate;
